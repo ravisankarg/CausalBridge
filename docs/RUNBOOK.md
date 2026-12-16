@@ -38,7 +38,7 @@ CHECK_LOCAL_INPUTS=1 "$PY" -m unittest discover -s tests -v
 "$PY" -u direct/benchmark.py
 ```
 
-The benchmark runs all ten methods on 15 examples apiece, discarding updates. It checks causal masking and identical initialization. It never initializes the primary student from those updates. The five source-level tests also run without a model cache. The other three check local splits, prefix equality and shuffle plans. These tests do not establish performance.
+The benchmark runs all ten methods on 15 examples apiece, discarding updates. It checks causal masking and identical initialization. It never initializes the primary student from those updates. The five source-level tests also run without a model cache. Local integration checks cover splits, prefix equality, shuffle plans, whitespace, byte fallback and evaluation gates. These tests do not establish performance.
 
 Start **one** training process. The systemd launcher uses the existing laptop venv by default. To use a different authorized local venv set an absolute path in CAUSALBRIDGE_PYTHON.
 
@@ -83,3 +83,21 @@ Each LM record stores number of native tokens, UTF-8 bytes, matched student posi
 ## Interpretation
 
 The [charter](../CHARTER.md) defines which endpoints support claims. Compare complete paired cohorts only. Keep the paper-facing snapshot separate from the live directory and state which gates are missing. Do not open test outcomes for tuning. The historical pilot scripts at repository root have their own entrypoints and artifacts.
+
+## Analysis after a gate
+
+`python3 direct/status.py` reads saved development aggregates while training continues. It does not use the GPU or open test outcomes. The following numerical analyses require an **idle** GPU and a complete cohort. They fail closed before opening outcomes if any requested cell is missing.
+
+```bash
+"$PY" direct/analyze.py --split dev --stage 0 --seed 17
+"$PY" direct/analyze.py --split test --stage 5
+"$PY" direct/analyze.py --split test --stage 7
+```
+
+Stages are zero-based in charter order. Test analysis requires all ten methods and three seeds, even if a single method has finished. The script writes local paired and per-locale CSVs. It verifies code, data tranche, probe and split hashes. For top-1 accuracy it uses 50,000 paired bootstrap draws over documents within language, preserving method and seed pairing. It reports percentile intervals with a Bonferroni correction for nine comparisons against CE. Intervals describe sample uncertainty conditional on the seeds. Inspect the three individual deltas before claiming robustness. Single-seed development comparisons are exploratory.
+
+The numerical analysis also has a constant-effect GPU test. Run this only when the training process is stopped. It takes the same exclusive lock as the trainer.
+
+```bash
+CHECK_CUDA_ANALYSIS=1 "$PY" -m unittest discover -s tests -p test_scoring.py -v
+```
