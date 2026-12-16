@@ -35,3 +35,4 @@ multi/*.csv
 !multi/boundaries.csv
 direct/rejected/
 direct/analysis-*.csv
+direct/*.ref

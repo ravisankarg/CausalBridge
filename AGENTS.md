@@ -22,6 +22,10 @@ sha256sum -c evidence/protocol.sha256
 
 A missing transient unit after reboot does not imply data loss. A stale status file may describe an uncommitted step. Compare file dates, processes, log checkpoints and completed development reports. Check for an active trainer even when systemd is inactive. Never run a second trainer, benchmark, check script or GPU probe on top of a live process. Do not launch training on a different machine or in cloud CI.
 
+## Latest published milestone
+
+The [first development cohort](evidence/FIRST_GATE.md) is complete at 101,120 tokens per arm for seed 17. At the time of the snapshot the laptop was advancing toward 500,480. This is a dated observation. Check the live files for newer progress. Seven arms showed constant argmax predictions in a post-hoc subset replay. Recheck prediction diversity at later complete cohorts while exact-step checkpoints are available. Avoid tuning against the test set. The temporary CE diagnostic hard link was released. The main rolling checkpoint was unaffected.
+
 ## State and priorities
 
 1. The user wants to isolate the value of KD from the **first update** after causal conversion. Preserve the original model, tied frozen embeddings, full student blocks, no warm-up, seed order and data filters. This is CE plus KD, with CE-only and shuffled-target controls.

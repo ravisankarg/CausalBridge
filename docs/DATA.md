@@ -30,3 +30,7 @@ Each of ten locales contributes 1,024 train, 64 dev and 256 test utterances from
 ## Portability boundary
 
 A new machine needs the exact authorized inputs and a compatible local GPU for numerical replication. Git does not include the external CGQP corpus builder, datasets, venv, trained weights or optimizer states. The historical pilots additionally depend on the earlier local Open PerfectBlend shard. Do not substitute those scripts for the primary workflow.
+
+## Training roster check
+
+Run `python direct/roster.py` locally to re-tokenize each selected training excerpt from its offset, check its hash and language, and report the minimum usable exact positions in each language and tranche. This reads the entire selected training roster. It performs no model inference. The [initial verification](../evidence/roster.csv) found 42,407,288 exact positions out of 48,459,664 eligible positions across 390,630 training documents. The minimum was 65 exact positions in a document. Every document supported sampling 32 positions without replacement. This verifies input reconstruction and selection counts. Only the independent dev audit compares every selected endpoint to native prefix decoding.

@@ -2,6 +2,8 @@
 
 **December 16, 2026 • direct study in progress.** [Development curve](curve.csv) and [language breakdown](by_language.csv) are snapshots of completed validation gates. The latest timestamps are in the language breakdown. No primary or final test result is claimed. The running laptop is authoritative.
 
+[First complete seed-17 development comparison and prediction audit](FIRST_GATE.md)
+
 | Check | Observed result |
 |---|---|
 | Pinning | [Code and exclusion hashes](protocol.sha256), [input fingerprints](inputs.sha256) |

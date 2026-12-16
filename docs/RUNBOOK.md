@@ -101,3 +101,11 @@ The numerical analysis also has a constant-effect GPU test. Run this only when t
 ```bash
 CHECK_CUDA_ANALYSIS=1 "$PY" -m unittest discover -s tests -p test_scoring.py -v
 ```
+
+When run with a single development seed, the analyzer also checks **prediction diversity**. It replays the first four development documents per locale for each still-available checkpoint at exactly that gate and verifies every top-1 hit count against the original records. It reports distinct argmax IDs and modal token count over 5,080 positions, a subset of the 60,960 development positions. Scores at the wrong step are skipped. A local hard link named `direct/runs/SEED-ARM-TOKENS.ref` may temporarily preserve a matching checkpoint across atomic replacement. Release only the diagnostic link after the replay. Check disk space before retaining any links.
+
+## Resource planning
+
+The initial ten-method microbenchmark projected approximately 10.5 days of uninterrupted training updates for three seeds through 50M at the measured rates. This is an estimate from brief runs. It excludes the much larger test evaluations, checkpoints, interruptions, thermal effects and other activity. The primary 10M gate is reached within each seed before its 25M and 50M extensions. It is not a 10M sweep of all seeds before any extension.
+
+The ten simultaneous rolling checkpoints occupy about 2.67 GB in total. Temporary writes can require another 272 MB. Seed-17 final parameters will occupy about 877 MB after that seed completes. Additional disk usage elsewhere on the same partition may trigger the space guard before the full study finishes.

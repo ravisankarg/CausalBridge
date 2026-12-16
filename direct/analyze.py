@@ -98,6 +98,9 @@ def analyze(split, stage, seeds):
             writer.writerow([arm,*[statistics.mean(info[s,arm][k] for s in seeds) for k in keys],
                              statistics.mean(differences),*interval,*differences])
     print(stem, 'paired and locale CSV written. Intervals condition on the listed seeds.')
+    if split == 'dev' and len(seeds)==1:
+        from diversity import inspect_predictions
+        inspect_predictions(ROOT,seeds[0],tokens,sig)
 
 
 if __name__ == '__main__':

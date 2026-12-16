@@ -6,6 +6,10 @@ CausalBridge compares frozen Gemma 3 270M base with the same mMiniLMv2 student u
 
 [Research charter](CHARTER.md) · [Agent handoff](AGENTS.md) · [Reproduction](docs/RUNBOOK.md) · [Data](docs/DATA.md) · [Evidence](evidence/README.md)
 
+## First development checkpoint
+
+All ten arms completed 101,120 student targets for seed 17. Dual-space KD reached 4.618% top-1 accuracy and CE reached 4.021%. Seven methods, including the hybrid, each selected a single token throughout a 5,080-position replay subset. The study continues. Read [the diagnostic and full table](evidence/FIRST_GATE.md) before interpreting these scores.
+
 ## Study design
 
 | Dimension | Direct study |
