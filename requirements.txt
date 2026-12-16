@@ -1,0 +1,12 @@
+# Python 3.10. Install CUDA PyTorch first as documented.
+torch==2.8.0+cu128
+transformers==4.56.2
+tokenizers==0.22.2
+huggingface-hub==0.36.2
+safetensors==0.6.2
+orjson==3.13.0
+numpy==2.2.6
+pyarrow==21.0.0
+sentencepiece==0.2.1
+protobuf==7.36.2
+pytest==8.4.2

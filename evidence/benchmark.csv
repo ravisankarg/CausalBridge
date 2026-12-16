@@ -1,0 +1,11 @@
+arm,tokens_per_second,peak_allocated_MB
+ce,3147,1726
+overlap,1727,1726
+project,1116,1741
+candidate,1604,1740
+hidden,2045,1741
+shared,1809,1741
+reverse,1634,2020
+dual,1382,2106
+hybrid,1400,2109
+shuffled,1773,1739
