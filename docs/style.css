@@ -139,3 +139,14 @@ footer { margin-top:4rem; color:#bcd2d4; font-size:.9rem }
 #trajectory svg { width:100%; display:block; font:15px Arial,sans-serif; fill:#354f58 }
 #efficiency .scroll { margin-top:1rem }
 #curve-note { margin-top:0; max-width:83ch }
+#results .lede { max-width:78ch }
+#results .lede strong { color:var(--ink) }
+#coverage { margin:1rem 0; padding:.8rem 1rem; background:#fff1df; color:#854a11; border-left:3px solid var(--ord) }
+#intervals .scroll { border-radius:8px }
+#intervals .fine { max-width:100ch }
+#curve-body .current :is(th,td) { background:#e5f5ee; font-weight:600 }
+.ablation-heading { display:flex; flex-wrap:wrap; gap:1rem; align-items:center; justify-content:space-between; margin-bottom:1rem }
+.ablation-heading label { display:flex; gap:.65rem; align-items:center; white-space:nowrap }
+.ablation-heading select { min-width:8.4rem; margin:0 }
+#ablation p { max-width:86ch }
+#ablation .fine { margin-top:1rem }

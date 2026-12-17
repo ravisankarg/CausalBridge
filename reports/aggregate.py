@@ -6,7 +6,18 @@ import math
 import statistics
 from pathlib import Path
 
-from campaign.plan import FIRST, LANGS, ROOT, SECOND, plan, tag
+from campaign.plan import (
+    FIRST,
+    GATES,
+    LANGS,
+    METHODS,
+    ROOT,
+    SECOND,
+    SEEDS,
+    TAGS,
+    plan,
+    tag,
+)
 
 KEYS = ("top1", "top5", "nll", "bpb")
 TINY = (101120, 500480)
@@ -57,8 +68,60 @@ def clean(data, seed, adapter, method, budget):
     }
 
 
+def paired_intervals(rows, meta, adapter, budget):
+    """Release only checked, aggregate bootstrap bounds for paired KD minus CE."""
+    path = ROOT / f"paired-{adapter}-{budget}.json"
+    if not path.is_file():
+        return None
+    record = read(path)
+    require(
+        record["manifest"] == meta
+        and record["targets"] == budget
+        and record["adapter"] == adapter
+        and record["seeds"] == list(SEEDS)
+        and record["replicates"] == 2000
+        and record["resample_seed"] == 12317
+    )
+    matched = {
+        (r["seed"], r["method"]): r["macro"]
+        for r in rows
+        if r["targets"] == budget and r["adapter"] == adapter and r["method"] in METHODS
+    }
+    require(set(matched) == {(s, m) for s in SEEDS for m in METHODS})
+    bounds = {}
+    for method in METHODS:
+        if method == "ce":
+            continue
+        bounds[method] = {}
+        for metric, source in (
+            ("top1", "top1_pp"),
+            ("top5", "top5_pp"),
+            ("nll", "nll"),
+        ):
+            paired = record["scores"][method + "_minus_ce"][source]
+            observed = [
+                matched[s, method][metric] - matched[s, "ce"][metric] for s in SEEDS
+            ]
+            require(len(paired["by_seed"]) == len(SEEDS))
+            require(
+                all(
+                    abs(x - y) < 2e-6
+                    for x, y in zip(observed, paired["by_seed"], strict=True)
+                )
+            )
+            require(abs(statistics.mean(observed) - paired["mean"]) < 2e-6)
+            lo, hi = paired["doc95"]
+            require(
+                all(type(v) in (int, float) for v in (lo, hi))
+                and -100 <= lo <= hi <= 100
+            )
+            bounds[method][metric] = [round(lo, 6), round(hi, 6)]
+    return {"targets": budget, "adapter": adapter, "minus_ce": bounds}
+
+
 def make():
     rows = []
+    intervals = []
     ref = read(FIRST / "manifest.json")
     require(ref["seed"] == 101)
     for root, methods in [
@@ -90,8 +153,18 @@ def make():
                 data = read(path)
                 require(data["id"] == {"manifest": meta, "name": name})
                 rows.append(clean(data, seed, adapter, method, end * 128))
+        for gate in GATES:
+            for adapter in TAGS:
+                interval = paired_intervals(rows, meta, adapter, gate * 128)
+                if interval:
+                    intervals.append(interval)
     require(len(rows) >= 4)
-    return {"schema": 1, "updated": max(r["at"] for r in rows), "rows": rows}
+    return {
+        "schema": 1,
+        "updated": max(r["at"] for r in rows),
+        "rows": rows,
+        "doc95": intervals,
+    }
 
 
 def serialized():

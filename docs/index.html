@@ -38,9 +38,9 @@
   <div><dt>Languages</dt><dd>10</dd></div>
  </dl>
  <section class="wrap section" id="results">
-  <div class="part">01 &nbsp;/&nbsp; Development data</div>
+  <div class="part">01 &nbsp;/&nbsp; Development data &nbsp;·&nbsp; 17 Dec 2026</div>
   <div class="sectiontitle"><h2>Experiment results</h2><a class="textlink" href="./results.json" download="causalbridge-dev.json">Download JSON ↓</a></div>
-  <p class="lede">Compare the same student over 60,960 predictions from 480 development passages excluded from training. Each language contributes equally.</p>
+  <p class="lede">At 2,501,120 tokens with rank-8 LoRA, <strong>CE led in all ten languages</strong> on average across three seeds. CE reached 13.17% top-1 accuracy, common-prefix ULD 12.53% and ALM 11.71%. Each evaluation covers 60,960 next-token predictions from 480 development passages.</p>
   <div id="message" role="status">Loading checkpoint scores…</div>
   <noscript>Enable JavaScript for the interactive tables or download the aggregate data.</noscript>
   <div id="board" hidden>
@@ -50,10 +50,17 @@
     <label>Training seed<select id="seed"></select></label>
     <label>Display metric<select id="metric"><option value="top1">Top-1 accuracy</option><option value="top5">Top-5 accuracy</option><option value="nll">Token loss</option><option value="bpb">Bits per byte</option><option value="seconds">Training time</option></select></label>
    </div>
+   <p id="coverage" role="status" hidden></p>
    <div class="plot">
     <div class="chart-head"><h3 id="metric-title"></h3><span class="small" id="direction"></span></div>
     <div id="bars"></div>
     <div class="takeaway" id="reading" aria-live="polite"></div>
+    <div id="intervals" hidden>
+     <div class="scroll" tabindex="0" aria-label="Paired differences from CE">
+      <table><thead><tr><th>Change from CE</th><th>Mean</th><th>95% interval</th><th>Range across seeds</th></tr></thead><tbody id="contrasts"></tbody></table>
+     </div>
+     <p class="fine">The 95% intervals come from 2,000 paired resamples of passages within each language, holding the three seeds fixed. The seed range shows the smallest and largest observed differences. Accuracy changes are in percentage points (pp).</p>
+    </div>
     <p id="sample" class="fine"></p>
    </div>
    <div class="sectiontitle"><h3>Scores by method</h3><span class="small" id="updated"></span></div>
@@ -64,10 +71,23 @@
     <div class="scroll" tabindex="0" aria-label="Scrollable language scores"><table><thead id="langhead"></thead><tbody id="langs"></tbody></table></div>
     <div class="fine">Shading shows the size of the change from CE. Green indicates improvement and rust indicates a regression. For the time view this table shows top-1 accuracy.</div>
    </details>
+   <details id="ablation" open>
+    <summary>What changed with LoRA?</summary>
+    <p>We trained the same decoder with and without a rank-8 update to its frozen word table. At 1,000,960 tokens, LoRA reduced token loss for all three methods. The top-1 gains were small, ranging from 0.05 to 0.14 percentage points.</p>
+    <div class="ablation-heading">
+     <label>Matched budget<select id="ablation-budget"></select></label>
+     <span class="small">3 methods · 2 settings · 3 seeds</span>
+    </div>
+    <div class="scroll" tabindex="0" aria-label="Paired embedding comparison">
+     <table><thead><tr><th>Method</th><th>Frozen top-1</th><th>LoRA top-1</th><th>Change</th><th>Frozen NLL</th><th>LoRA NLL</th><th>Change</th></tr></thead><tbody id="ablation-scores"></tbody></table>
+    </div>
+    <p class="fine">Changes show LoRA minus frozen. Higher accuracy and lower negative log likelihood (NLL) are better. At 2,501,120 tokens, only two of nine frozen runs reached evaluation before the cutoff. We exclude that budget from this comparison.</p>
+   </details>
    <details id="efficiency" open>
     <summary>Accuracy and training cost</summary>
     <p id="curve-note" class="fine"></p>
     <div class="scroll" tabindex="0" aria-label="Scrollable accuracy chart"><div id="trajectory"></div></div>
+    <div id="curve-scores" class="scroll" tabindex="0" aria-label="Top-1 accuracy at each token budget"><table><thead id="curve-head"></thead><tbody id="curve-body"></tbody></table></div>
     <div class="scroll" tabindex="0" aria-label="Scrollable cost and prediction diagnostics">
      <table><thead><tr><th>At selected budget</th><th>Time vs. CE</th><th>Tokens / s</th><th>Distinct predictions</th><th>Most common prediction</th></tr></thead><tbody id="efftable"></tbody></table>
     </div>

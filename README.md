@@ -6,18 +6,19 @@
 
 The current experiments compare cross-entropy (CE), Approximate Likelihood Matching (ALM) and Universal Logit Distillation (ULD) on ten languages. The control and distilled students start from matching weights and see the same text. The main ULD variant uses common decoded prefixes. The paper's ordinal alignment is a separate diagnostic because the teacher can have seen more text.
 
-## First development comparison
+## Three-seed development results
 
-**17 December 2026 · Seed 101, rank-8 LoRA, 500,480 student tokens.** The native decoder scored 60,960 next-token predictions in 480 development passages. CE had the highest top-1 accuracy in all ten languages. Common-prefix ULD improved on ordinal ULD by 0.080 percentage points here, compared with 0.635 points at 101,120 tokens. The variants also differ in CE label count. A single seed cannot establish a durable ranking or an effect of alignment alone.
+**17 December 2026 · 2,501,120 student tokens per run, rank-8 LoRA.** CE had the highest mean top-1 accuracy in each of the ten languages. It also led on the multilingual average for each seed. Common-prefix ULD came closest, trailing CE by 0.637 percentage points while using four times as much training time.
 
-| Method | CE labels | Top-1 ↑ | Top-5 ↑ | NLL ↓ | Bits/byte ↓ | Update time |
+| Method | Top-1 ↑ | Top-5 ↑ | NLL ↓ | Bits/byte ↓ | Mean update time | Top-1 change vs. CE, 95% interval |
 |---|---:|---:|---:|---:|---:|---:|
-| CE | 500,480 | 8.775% | 18.819% | 6.699 | 1.824 | 164 s |
-| ALM | 500,480 | 7.749% | 17.208% | 6.873 | 1.868 | 532 s |
-| ULD, common prefix | 500,480 | 7.664% | 18.238% | 6.946 | 1.894 | 672 s |
-| ULD, ordinal diagnostic | 487,819 | 7.584% | 18.040% | 6.980 | 1.904 | 718 s |
+| CE | 13.168% | 25.704% | 5.9327 | 1.6162 | 13.7 min | Reference |
+| ULD, common prefix | 12.531% | 25.241% | 6.1027 | 1.6646 | 54.9 min | −0.779 to −0.500 pp |
+| ALM | 11.714% | 23.350% | 6.1517 | 1.6730 | 44.2 min | −1.592 to −1.309 pp |
 
-The [interactive tables](https://ravisankarg.github.io/CausalBridge/#results) show both checkpoints, training costs, prediction diversity and per-language results. The longer study repeats the comparison across three seeds, with and without the adapter. Dedicated test outcomes remain sealed.
+Each evaluation covers 60,960 next-token predictions on 480 development passages. The [paired intervals](docs/EXPERIMENTS.md#paired-analysis) resample passages within language, holding seeds 101, 211 and 307 fixed. These results describe early next-token learning in this setup. Generation quality remains unmeasured and dedicated test outcomes remain sealed.
+
+**Embedding ablation.** All 18 runs reached 500,480 and 1,000,960 tokens. At the latter checkpoint, LoRA reduced NLL by 0.224 for CE, 0.240 for ALM and 0.213 for common-prefix ULD. At 2,501,120 tokens only seed 101 CE and ALM finished with the frozen table alone. The [results page](https://ravisankarg.github.io/CausalBridge/#results) shows their individual scores and excludes that incomplete group from seed means and adapter comparisons. The original ordinal ULD diagnostic remains available for seed 101 at the first two checkpoints.
 
 ## Experiment resources
 

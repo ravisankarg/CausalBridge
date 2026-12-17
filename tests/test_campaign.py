@@ -69,6 +69,26 @@ class Campaign(unittest.TestCase):
         with self.assertRaises(ValueError):
             check()
 
+    def test_public_intervals_require_paired_scores(self):
+        data = json.loads(Path("docs/results.json").read_bytes())
+        intervals = data["doc95"]
+        paired = set()
+        for record in intervals:
+            self.assertEqual(set(record), {"targets", "adapter", "minus_ce"})
+            key = record["targets"], record["adapter"]
+            self.assertNotIn(key, paired)
+            paired.add(key)
+            self.assertEqual(len(group(data["rows"], *key)), 9)
+            self.assertEqual(set(record["minus_ce"]), {"alm", "uld_prefix"})
+            for metrics in record["minus_ce"].values():
+                self.assertEqual(set(metrics), {"top1", "top5", "nll"})
+                for lo, hi in metrics.values():
+                    self.assertTrue(-100 <= lo <= hi <= 100)
+        self.assertIn((2501120, "lora"), paired)
+        for budget in (500480, 1000960):
+            for adapter in TAGS:
+                self.assertIn((budget, adapter), paired)
+
     def test_public_snapshot(self):
         data = json.loads(Path("docs/results.json").read_bytes())
         self.assertEqual(data["schema"], 1)

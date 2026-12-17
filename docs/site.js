@@ -53,9 +53,25 @@ function drawCost(rows, set, seed, n, selected, cols) {
       points.push({t, m, x:mean(part.map(r => r.seconds)) / 60, y:mean(part.map(r => r.macro.top1))});
     }
   }
+  const header = el("tr");
+  cell(header,"Student tokens",true);
+  for (const m of main) cell(header,names[m],true,m);
+  $("curve-head").replaceChildren(header);
+  $("curve-body").replaceChildren();
+  for (const t of budgets) {
+    const matching = points.filter(p => p.t === t);
+    if (!matching.length) continue;
+    const tr = el("tr", "", t === n ? "current" : "");
+    cell(tr,count(t),true);
+    for (const m of main) {
+      const point = matching.find(p => p.m === m);
+      cell(tr,point ? format(point.y,"top1") : "—");
+    }
+    $("curve-body").append(tr);
+  }
   $("curve-note").textContent = (set === "lora" ? "Rank-8 LoRA" : "Frozen only") +
     " · " + (avg ? "paired three-seed means" : "seed " + seed) +
-    ". Each dot shows top-1 accuracy at an evaluated checkpoint. Rings mark the selected token budget. Lines connect observations from the same training run. Comparisons at equal time would require additional checkpoints.";
+    ". Each dot shows top-1 accuracy at an evaluated checkpoint. Rings mark the selected token budget. Lines connect checkpoints for each method. Comparisons at equal time would require additional checkpoints.";
   const svgNode = (tag, attrs, text = "") => {
     const node = document.createElementNS("http://www.w3.org/2000/svg",tag);
     for (const [k,v] of Object.entries(attrs)) node.setAttribute(k,v);
@@ -116,11 +132,39 @@ function drawCost(rows, set, seed, n, selected, cols) {
     $("efftable").append(tr);
   }
 }
+function drawAblation(budgets, group) {
+  const paired = budgets.filter(n => complete(group(n,"lora")) && complete(group(n,"fixed")));
+  $("ablation").hidden = !paired.length;
+  if (!paired.length) return;
+  const menu = $("ablation-budget");
+  options(menu, paired.map(n => [n,count(n)]), paired[0]);
+  function render() {
+    const body = $("ablation-scores");
+    body.replaceChildren();
+    for (const m of main) {
+      const tr = el("tr");
+      cell(tr,names[m],true,m);
+      for (const metric of ["top1","nll"]) {
+        const value = mode => mean(group(+menu.value,mode)
+          .filter(r => r.method === m).map(r => score(r,metric)));
+        const fixed = value("fixed");
+        const lora = value("lora");
+        cell(tr,format(fixed,metric));
+        cell(tr,format(lora,metric));
+        cell(tr,difference(lora-fixed,metric));
+      }
+      body.append(tr);
+    }
+  }
+  menu.onchange = render;
+  render();
+}
 function draw(data) {
   const {rows} = data;
   if (data.schema !== 1 || !rows.length) throw Error("Unknown format");
   const budgets = [...new Set(rows.map(r => r.targets))].sort((a,b) => b-a);
   const group = (n, mode) => rows.filter(r => r.targets === n && r.adapter === mode);
+  drawAblation(budgets, group);
   const paired = budgets.find(n => complete(group(n, "lora")));
   options($("budget"), budgets.map(n => [n, count(n)]), paired ?? 500480);
   $("updated").textContent = "Data through " + new Date(data.updated).toLocaleString("en-GB",
@@ -162,21 +206,39 @@ function draw(data) {
       bar.append(el("span", names[m]), track, el("strong",format(val(m,metric),metric)));
       $("bars").append(bar);
     }
+    const intervals = avg && data.doc95?.find(d => d.targets === n && d.adapter === set)?.minus_ce;
+    const showIntervals = Boolean(intervals && intervals.alm[metric]);
+    $("intervals").hidden = !showIntervals;
+    $("reading").hidden = showIntervals;
+    $("contrasts").replaceChildren();
     const diffs = methods.filter(m => m !== "ce").map(m => {
       if (!hasCE) return "";
       const d = difference(delta(m,metric),metric);
       if (!avg) return names[m] + " " + d;
       const ds = by(m).map(r => score(r,metric) - score(by("ce").find(c => c.seed === r.seed),metric));
+      if (showIntervals) {
+        const span = pair => pair.map(v => difference(v,metric)).join(" to ");
+        const tr = el("tr");
+        cell(tr,names[m],true,m);
+        cell(tr,d);
+        cell(tr,span(intervals[m][metric]));
+        cell(tr,span([Math.min(...ds),Math.max(...ds)]));
+        $("contrasts").append(tr);
+      }
       return names[m] + " " + d + " (seed range " + difference(Math.min(...ds),metric) +
         " to " + difference(Math.max(...ds),metric) + ")";
     });
     $("reading").textContent = !hasCE || !diffs.length ? "Waiting for a matching CE and distillation pair." :
       (avg ? "Mean change from CE  ·  " : "Change from CE  ·  ") + diffs.join("   /   ") +
       (acc(metric) ? ". Values in percentage points." : ".");
-    const pending = main.filter(m => !methods.includes(m));
+    const total = group(n,set).filter(r => main.includes(r.method)).length;
+    $("coverage").hidden = complete(group(n,set));
+    $("coverage").textContent = n === 101120 ?
+      "Initial check with seed 101 only. Three-seed comparisons start at 500,480 tokens." :
+      "Incomplete comparison · " + total + " of 9 evaluations finished by the cutoff. Only individual seed results are shown.";
     $("sample").textContent = count(n / 128) + " training passages per run · " + count(n / 640) +
       " updates · " + (avg ? "Paired seeds 101, 211 and 307" : "Seed " + seed + " only") +
-      (pending.length ? ". No score yet for " + pending.map(m => names[m]).join(" or ") + "." : ".");
+      ".";
     $("summary").replaceChildren();
     const ordinal = "uld_ordinal";
     const diag = by(ordinal).length > 0;
