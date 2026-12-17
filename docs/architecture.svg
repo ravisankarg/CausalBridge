@@ -1,0 +1,61 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 566 397" role="img" aria-labelledby="title">
+<title id="title">Two inference paths read the same word table</title>
+<defs>
+ <pattern id="dots" width="15" height="15" patternUnits="userSpaceOnUse"><circle cx="3" cy="3" r="1" fill="#b8cdca"/></pattern>
+ <radialGradient id="fade"><stop offset=".53" stop-color="white"/><stop offset="1" stop-color="white" stop-opacity="0"/></radialGradient>
+ <mask id="edge"><ellipse cx="283" cy="199" rx="343" ry="251" fill="url(#fade)"/></mask>
+ <linearGradient id="blue" x2="1" y2="1"><stop stop-color="#dbeff7"/><stop offset="1" stop-color="#94c0db"/></linearGradient>
+ <linearGradient id="purple" x2="1" y2="1"><stop stop-color="#f1eaff"/><stop offset="1" stop-color="#af9efa"/></linearGradient>
+ <linearGradient id="green" x2="1" y2="1"><stop stop-color="#d1ffe7"/><stop offset="1" stop-color="#62d7b2"/></linearGradient>
+ <g id="enc" stroke="#244962" stroke-linejoin="round" stroke-width="1.35">
+  <path fill="#557f99" d="M-78 0v9l78 36 78-36V0Z"/><path fill="#2c5569" d="M0 36v9L78 9V0Z"/>
+  <path fill="url(#blue)" d="M0-36 78 0 0 36-78 0Z"/>
+ </g>
+ <g id="dec" stroke="#403d75" stroke-linejoin="round" stroke-width="1.35">
+  <path fill="#8d7edf" d="M-78 0v9l78 36 78-36V0Z"/><path fill="#51497d" d="M0 36v9L78 9V0Z"/>
+  <path fill="url(#purple)" d="M0-36 78 0 0 36-78 0Z"/>
+ </g>
+ <pattern id="cells" width="1" height="1" patternUnits="userSpaceOnUse" patternTransform="matrix(14 6.5 -14 6.5 0 0)"><path d="M0 1V0H1" stroke="#137864" stroke-width=".08" fill="none"/></pattern>
+ <marker id="arrow" orient="auto" markerWidth="7" markerHeight="7" refX="5.5" refY="3.5"><path fill="#117e6e" d="M0 0 6 3.5 0 7Z"/></marker>
+</defs>
+<path d="M0 0H566V397H0Z" fill="url(#dots)" mask="url(#edge)"/>
+<g fill="none" stroke="#117e6e" stroke-width="2" marker-end="url(#arrow)">
+ <path d="M235 255 140 211Q130 206 130 197V161"/>
+ <path d="M320 255 408 213Q418 208 418 198V190"/>
+ <path d="M418 160V148"/>
+</g>
+<g transform="translate(130 96)">
+ <use href="#enc" y="28"/><use href="#enc" y="14"/><use href="#enc"/>
+ <path d="m-25 1 21 10 31-15m-52-4 21 10 31-15m-52 22 21 10 31-15" fill="none" stroke="#2e617b" stroke-width="2.2"/>
+</g>
+<g transform="translate(418 56)">
+ <use href="#dec" y="48"/><use href="#dec" y="32"/><use href="#dec" y="16"/><use href="#dec"/>
+ <g fill="#51497d" transform="matrix(1 .46 -1 .46 0 0)">
+  <rect x="-17" y="-17" width="9" height="9"/><path d="M-17-4H4V5H-17ZM-17 9H17V18H-17Z"/>
+ </g>
+</g>
+<g font-family="Arial, sans-serif" text-anchor="middle" fill="#153540" font-size="16" font-weight="bold">
+ <text x="130" y="27">Retrieval encoder</text>
+ <text x="130" y="46" fill="#51707b" font-size="13" font-weight="normal">Original MiniLM</text>
+ <path d="M338 91H306v-9" fill="none" stroke="#72619d"/>
+ <text x="273" y="58">New decoder</text>
+ <text x="273" y="76" font-size="13" fill="#605791" font-weight="normal">12 causal blocks</text>
+ <rect x="357" y="155" width="122" height="33" rx="7" fill="#f2ecff" stroke="#6551ad"/>
+ <text x="418" y="177" fill="#57469c" font-size="14">Rank-8 LoRA</text>
+ <path d="M486 254Q541 241 541 178V107Q541 88 523 88H490" fill="none" stroke="#bb792e" stroke-dasharray="5 5" stroke-width="2"/>
+ <path d="m494 83-10 5 10 5" fill="#bb792e"/>
+ <circle cx="485" cy="254" r="4" fill="#bb792e"/>
+ <text x="482" y="279" fill="#88511d">Gemma 3</text>
+ <text x="482" y="297" fill="#88511d" font-size="13" font-weight="normal">Training only</text>
+ <g transform="translate(273 271)">
+  <path d="M-112 0V18L0 70 112 18V0Z" fill="#269280" stroke="#0d504a" stroke-width="1.6"/>
+  <path d="M0 52V70L112 18V0Z" fill="#115c54"/>
+  <path id="top" fill="url(#green)" d="M0-52 112 0 0 52-112 0Z"/>
+  <path d="M0-52 112 0 0 52-112 0Z" fill="url(#cells)" stroke="#0d504a" stroke-width="1.6"/>
+  <path d="m-56 0 14-6.5L-28 0l-14 6.5ZM14-6.5 28-13 42-6.5 28 0ZM0 13l14-6.5L28 13l-14 6.5Z" fill="#248b79"/>
+  <path d="M-101 14-79 24" stroke="#c6ffdb" stroke-width="3.5"/>
+ </g>
+ <text x="273" y="366" font-size="18">Shared word table</text>
+ <text x="273" y="386" font-size="14" fill="#117161" font-weight="normal">Frozen · 250,002 × 384</text>
+</g>
+</svg>

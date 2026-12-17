@@ -1,4 +1,6 @@
 # Machine data and secrets
+/.archive/
+/local-runs/
 .venv*/
 .env*
 *.key
@@ -27,6 +29,7 @@ __pycache__/
 *.npy
 *.npz
 *.json
+!docs/results.json
 direct/runs/
 direct/curve.csv
 multi/*.csv

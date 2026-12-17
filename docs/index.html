@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CausalBridge · Multilingual distillation experiments</title>
+<meta name="description" content="Can a small decoder learn from Gemma using the frozen vocabulary of an existing multilingual encoder? Compare cross-tokenizer distillation experiments across ten languages.">
+<link rel="icon" href="./mark.svg" type="image/svg+xml">
+<link rel="stylesheet" href="./style.css">
+<script src="./site.js" defer></script>
+</head>
+<body>
+<a href="#main" class="skip">Skip to research</a>
+<header>
+ <nav class="wrap">
+  <a class="brand" href="#main"><img src="./mark.svg" alt="" width="36" height="36">CausalBridge</a>
+  <div class="links"><a href="#results">Results</a><a href="#approach">Study design</a><a href="#methods">Methods</a><a href="#code">Code</a></div>
+  <a class="repo" href="https://github.com/ravisankarg/CausalBridge"><svg width="19" height="19" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 1a11 11 0 0 0-3.48 21.44c.55.1.75-.23.75-.52v-2.04c-3.06.67-3.7-1.3-3.7-1.3-.5-1.27-1.22-1.61-1.22-1.61-1-.69.08-.68.08-.68 1.11.08 1.69 1.14 1.69 1.14.98 1.69 2.58 1.2 3.21.92.1-.72.39-1.21.7-1.49-2.44-.28-5.01-1.22-5.01-5.44 0-1.2.43-2.18 1.13-2.95-.12-.28-.49-1.4.11-2.91 0 0 .92-.3 3.03 1.13a10.49 10.49 0 0 1 5.5 0c2.1-1.43 3.03-1.13 3.03-1.13.6 1.51.23 2.63.11 2.91.7.77 1.13 1.75 1.13 2.95 0 4.23-2.58 5.16-5.03 5.43.4.34.75 1.01.75 2.04v3.03c0 .29.2.63.76.52A11 11 0 0 0 12 1Z"/></svg> GitHub <span>↗</span></a>
+ </nav>
+</header>
+<main id="main">
+ <section class="wrap hero">
+  <div class="intro">
+   <div class="kicker"><i></i> Multilingual language modeling</div>
+   <h1>Causal<span>Bridge</span></h1>
+   <p>Can we add a small generator to a multilingual retriever by reusing its frozen vocabulary?</p>
+   <p class="sub">We train a new causal decoder with Gemma 3 270M as its teacher. Each model keeps its own tokenizer, and the retrieval encoder stays untouched.</p>
+   <div class="actions"><a class="primary" href="#results">Explore results <span>↓</span></a><a class="textlink" href="https://github.com/ravisankarg/CausalBridge/blob/main/CHARTER.md">Research charter ↗</a></div>
+  </div>
+  <figure class="schematic">
+   <img src="./architecture.svg" width="566" height="397" alt="A frozen multilingual word table with 96 million parameters feeds a separate retrieval encoder and a new 12-block decoder through a rank-8 LoRA adapter. Gemma provides supervision only during training.">
+  </figure>
+ </section>
+ <dl class="wrap numbers">
+  <div><dt>Shared parameters</dt><dd>96.00<span>M</span></dd></div>
+  <div><dt>Trainable with LoRA</dt><dd>23.25<span>M</span></dd></div>
+  <div><dt>Additional FP16 weights</dt><dd>46.49 <span>MB</span></dd></div>
+  <div><dt>Languages</dt><dd>10</dd></div>
+ </dl>
+ <section class="wrap section" id="results">
+  <div class="part">01 &nbsp;/&nbsp; Development data</div>
+  <div class="sectiontitle"><h2>Experiment results</h2><a class="textlink" href="./results.json" download="causalbridge-dev.json">Download JSON ↓</a></div>
+  <p class="lede">Compare the same student over 60,960 predictions from 480 unseen development passages. Each language contributes equally.</p>
+  <div id="message" role="status">Loading checkpoint scores…</div>
+  <noscript>Enable JavaScript for the interactive tables or download the aggregate data.</noscript>
+  <div id="board" hidden>
+   <div class="filters">
+    <label>Student tokens<select id="budget"></select></label>
+    <label>Embedding update<select id="adapter"></select></label>
+    <label>Training seed<select id="seed"></select></label>
+    <label>Display metric<select id="metric"><option value="top1">Top-1 accuracy</option><option value="top5">Top-5 accuracy</option><option value="nll">Token loss</option><option value="bpb">Bits per byte</option><option value="seconds">Training time</option></select></label>
+   </div>
+   <div class="plot">
+    <div class="chart-head"><h3 id="metric-title"></h3><span class="small" id="direction"></span></div>
+    <div id="bars"></div>
+    <div class="takeaway" id="reading" aria-live="polite"></div>
+    <p id="sample" class="fine"></p>
+   </div>
+   <div class="sectiontitle"><h3>Scores by method</h3><span class="small" id="updated"></span></div>
+   <div class="scroll" tabindex="0" aria-label="Scrollable method scores"><table><thead><tr><th>Method</th><th>Top-1 ↑</th><th>Top-5 ↑</th><th>NLL ↓</th><th>BPB ↓</th><th>Update time</th><th>CE labels</th></tr></thead><tbody id="summary"></tbody></table></div>
+   <div id="diagnostic"></div>
+   <details id="locale" open>
+    <summary>Language breakdown<span class="small" id="locale-label"></span></summary>
+    <div class="scroll" tabindex="0" aria-label="Scrollable language scores"><table><thead id="langhead"></thead><tbody id="langs"></tbody></table></div>
+    <div class="fine">Shading shows the size of the change from CE. Green indicates improvement and rust indicates a regression. For the time view this table shows top-1 accuracy.</div>
+   </details>
+   <div class="note"><b>How to read these results</b><p>A target is one next token. Each training passage has 128 targets. Five passages form an optimizer update. A checkpoint is an observation along a learning curve. Different seeds test sensitivity to initialization and order. Only complete groups contribute to a three-seed mean.</p><p>These are exploratory measurements. We have not established final generation quality, on-device memory savings or a winning distillation method.</p></div>
+  </div>
+ </section>
+ <section class="tint" id="approach"><div class="wrap section">
+  <div class="part">02 &nbsp;/&nbsp; Study design</div>
+  <h2>What does the teacher add?</h2>
+  <div class="twocol"><div><p class="lede">The memory savings come from reusing one word table. Distillation has to earn its place by improving the new decoder over ordinary next-token training.</p>
+    <p>MiniLM’s 250,002 × 384 word table is read-only. The decoder learns its own low-rank update and uses that same update for its input embeddings and output logits. Retrieval uses the original table throughout.</p>
+    <p>At FP16 precision, physical sharing would avoid a second 192 MB vocabulary matrix. The 46.49 MB estimate covers the new blocks and adapter. Actual memory depends on runtime sharing, activations and the KV cache.</p>
+    <a class="textlink" href="https://github.com/ravisankarg/CausalBridge/blob/main/CHARTER.md">Read the full charter ↗</a></div>
+    <dl class="specs"><div><dt>Teacher</dt><dd>Gemma 3 270M base</dd></div><div><dt>Word table</dt><dd>Multilingual MiniLMv2</dd></div><div><dt>Student</dt><dd>12 new blocks · 384 wide</dd></div><div><dt>Embedding ablation</dt><dd>Rank 8 vs. frozen only</dd></div><div><dt>Hardware</dt><dd>RTX 3050 Laptop · 4 GiB</dd></div><div><dt>Evaluation</dt><dd>48 passages per language</dd></div></dl>
+  </div>
+ </div></section>
+ <section class="wrap section" id="methods">
+  <div class="part">03 &nbsp;/&nbsp; Methods</div>
+  <h2>Three ways to train the decoder</h2>
+  <article><h3><i class="ce"></i>Cross-entropy</h3><div><p>The student learns to predict the observed next token. This control uses the same fresh blocks and data order as the distilled students. Comparing against it isolates the value of teacher supervision.</p><a href="https://github.com/ravisankarg/CausalBridge/blob/main/bridge/engine.py">Training code ↗</a></div></article>
+  <article><h3><i class="alm"></i>ALM</h3><div><p>Approximate Likelihood Matching compares the probabilities the two models assign to the same span of text. A single token for one model may take several tokens for the other. GradMag balances this signal with cross-entropy.</p><a href="https://papers.neurips.cc/paper_files/paper/2025/hash/720f9f5dc751eb56952ae4fee2398f73-Abstract-Conference.html">NeurIPS 2025 paper ↗</a> <a href="https://github.com/ravisankarg/CausalBridge/blob/main/bridge/objectives.py">Loss code ↗</a></div></article>
+  <article><h3><i class="uld_prefix"></i>ULD</h3><div><p>Universal Logit Distillation sorts each next-token distribution and compares probabilities at each rank. The published objective pairs token positions by index. In our audit Gemma had read farther at 19,857 of 59,996 development positions.</p><p>We show the original ordinal comparison as a diagnostic. Our common-prefix adaptation aligns identical decoded text and retains every student CE label. The two versions differ in both alignment and label coverage.</p><a href="https://arxiv.org/abs/2402.12030">TMLR 2025 paper ↗</a> <a href="https://github.com/ravisankarg/CausalBridge/blob/main/ranked/loss.py">Loss code ↗</a></div></article>
+  <details><summary>Evaluation protocol</summary><p>Every student receives the same language-balanced excerpts from a curated multilingual corpus. Development uses 127 predictions per passage after excluding the first target. Top-1 and top-5 measure next-token accuracy. NLL is mean negative log likelihood in nats. BPB divides the full loss including the first token by UTF-8 bytes and converts it to bits.</p><p>Update time includes data reads and teacher computation, excluding setup, checkpoints and evaluation. Equal token counts can take different amounts of time. The dedicated test outcomes remain sealed.</p><a class="textlink" href="https://github.com/ravisankarg/CausalBridge/blob/main/docs/EXPERIMENTS.md">Protocol and audit ↗</a></details>
+ </section>
+ <section class="dark" id="code"><div class="wrap section">
+  <div class="part">04 &nbsp;/&nbsp; Reproduction</div>
+  <h2>Inspect the experiments</h2>
+  <p class="lede">The repository includes the training loops, loss functions, evaluation code and aggregate scores. Exact training requires the pinned models, the original local corpus and a compatible NVIDIA GPU.</p>
+  <div class="codeboxes">
+    <a href="https://github.com/ravisankarg/CausalBridge/blob/main/docs/EXPERIMENTS.md">Run instructions <span>↗</span></a>
+    <a href="https://github.com/ravisankarg/CausalBridge/blob/main/docs/DATA.md">Data and weights <span>↗</span></a>
+    <a href="https://github.com/ravisankarg/CausalBridge/tree/main/bridge">CE &amp; ALM scripts <span>↗</span></a>
+    <a href="https://github.com/ravisankarg/CausalBridge/tree/main/ranked">ULD scripts <span>↗</span></a>
+    <a href="https://github.com/ravisankarg/CausalBridge/blob/main/bridge/engine.py">Evaluation code <span>↗</span></a>
+    <a href="https://github.com/ravisankarg/CausalBridge/tree/main/campaign">Paired seed runs <span>↗</span></a>
+  </div>
+  <footer><span>CausalBridge · Research in progress</span><a href="#main">Back to top ↑</a></footer>
+ </div></section>
+</main>
+</body></html>

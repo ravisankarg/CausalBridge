@@ -1,70 +1,77 @@
-# Research charter
+# CausalBridge research charter
 
-## Question and estimand
+**17 December 2026 · Development study.** The [current protocol](docs/EXPERIMENTS.md) compares CE, ALM and common-prefix ULD. The paper's ordinal ULD is a separate diagnostic. See the [results](https://ravisankarg.github.io/CausalBridge/#results). The previous [encoder conversion study](docs/DIRECT_V1.md) used pretrained blocks and was [stopped and archived](evidence/STOP.md). Dedicated test outcomes remain sealed.
 
-For a pretrained multilingual encoder with causal attention, which teacher signal most improves next-token learning per student token? How does that improvement change when training cost and tokenizer mismatch are considered?
+## Research question
 
-The estimand is the paired difference from continued next-token cross-entropy (CE) starting from the **same original weights**. Conversion and distillation happen together. Conclusions about an already converged decoder, arbitrary teacher families or standalone label-free training require different experiments. No gain is presumed for the proposed hybrid.
+Can a small multilingual generator reuse a deployed retrieval encoder's frozen word table, adapt it with a decoder-only low-rank update, and learn from Gemma despite the different tokenizers? How much generation quality does each ingredient buy per additional byte and per unit of training time?
 
-This is a design record for a running experiment. It is not a third-party preregistration. The earlier pilots informed method selection. All initial direct runs using unverified character offsets were excluded before comparison.
+There are two separate inference instances. The retrieval encoder keeps its existing weights, bidirectional attention and pooling. Its inputs and computation are unchanged. It needs no retraining, retrieval benchmark, distillation loss or reindexing. The decoder owns its causal stack and LoRA factors. Neither instance invokes the other. The only shared model tensor is the read-only word table. Both use the original student token IDs. Gemma is a training-only teacher.
 
-## Hypotheses and controls
+## Model contract
 
-1. Teacher supervision may reduce tokens to reach a given development NLL. At fixed tokens the advantage may disappear at fixed wall time.
-2. Exact shared support may capture substantial probability mass yet leave important alternatives unsupervised. Compare overlap, sparse projection and continuation scoring.
-3. Upward and downward transfer can behave differently. Test each alone before interpreting dual-space losses.
-4. Carrying the last shared prefix may help when direct matches are sparse. A carried state is causal and potentially stale. The full hybrid changes several factors jointly, so a hybrid gain cannot be attributed to alignment alone.
-5. A within-language teacher shuffle controls for the effect of the additional distributional loss in the overlap method. This is a negative control specific to that method.
+Let E be the frozen MiniLM word matrix with 250,002 rows and 384 columns. The decoder owns A of shape 250,002 × r and B of shape r × 384. The **tied decoder head** uses the same effective matrix E + sAB for input and output, with fixed scale s. Initialize one factor to zero and the other randomly so the initial update is zero and learning can start.
 
-## Experimental contract
-
-- Load the same pinned pretrained weights at token zero in every arm. No historical converted checkpoint was available. No pilot checkpoint, LoRA or pretrained KD adapter enters the direct study.
-- Keep teacher, student tokenizer, vocabulary and frozen tied word matrix fixed. The standalone encoder path has not been tested. Do not claim an end-to-end encoder-decoder deployment.
-- The teacher is frozen in evaluation mode. No teacher generation or data upload. Use only the laptop NVIDIA GPU for numerical experiments. Host work covers data parsing, tokenization, scheduling, storage and reporting.
-- One 128-target document per AdamW step. No packing across documents. BF16 autocast, FP32 student parameters, fixed learning rates 0.0002 for student and 0.001 for bridges, AdamW default betas and weight decay, separate norm clips of 1. No LR warm-up. Training CE scores all 128 positions including the first token, with no EOS. Student dropout seeds and data order match across arms within a seed.
-- Seeds 17, 29 and 43 vary order, dropout, sampled positions and map initialization. They share the same pretrained student, examples within each tranche and evaluation data. A seed is not a new pretrained model.
-- Each KD recipe adds 0.2 times the mean of its student-facing auxiliary losses. Use 32 selected states per document except continuation scoring. If a document has fewer eligible states, sample with replacement. Different losses need not have equal gradient norms or compute.
-- Reverse maps learn **online** using CE against labels at sampled positions. Their target distributions are detached before the step. No reverse calibration gradients enter the student. This adds a supervised fitting cost. No separately trained readout is imported.
-
-## Arms
-
-| ID | Key | Signal beyond CE |
-|---|---|---|
-| E0 | ce | None |
-| E1 | overlap | Forward KL over 101,311 shared non-special strings. Renormalize both models on this support. |
-| E2 | project | Sparse student-to-teacher map. Exact strings or four re-tokenized pieces with geometric decay 0.1. Match reachable entries of teacher top 8,192. |
-| E3 | candidate | One shared prefix, observed continuation and three alternatives from the same document. Use forward KL over mean autoregressive log scores. Fall back to CE when no valid set exists. |
-| E4 | hidden | Cosine loss from student layer 6 to teacher layer 9 after projection |
-| E5 | shared | Student final representation projected into the frozen Gemma head, full teacher-space KL |
-| E6 | reverse | Frozen teacher state passed through an online student-space readout, full student-space KL |
-| E7 | dual | Mean of shared and reverse on common endpoints |
-| E8 | hybrid | Mean of shared, reverse and hidden on exact or carried endpoints. A carry uses the latest prior shared endpoint, or BOS before the first. |
-| E9 | shuffled | E1 with teacher positions from the next distinct document in the same language and tranche, circularly permuted |
-
-These are controlled adaptations. [X-Token](https://arxiv.org/abs/2605.21699) includes chunk merging that E2 omits. [SimCT](https://arxiv.org/abs/2605.07711) studies on-policy learning while E3 is offline. [DSKD](https://aclanthology.org/2024.emnlp-main.1010/) motivates E7. [HeteroFold](https://arxiv.org/abs/2609.32259) concerns cache transfer. E8 borrows its alignment idea only. [DWA-KD](https://aclanthology.org/2026.findings-eacl.181/) is relevant prior work for any novelty argument.
-
-## Budgets and measurement
-
-| Nominal targets | Realized targets per arm per seed |
+| Path | Computation |
 |---|---|
-| 0, 100k, 500k, 1M | 0, 101120, 500480, 1000960 |
-| 2.5M, 5M, 10M | 2501120, 5000960, 10000640 |
-| 25M, 50M | 25000960, 50000640 |
+| Retrieval | Original lookup E[token] followed by the untouched encoder and pooling |
+| Generation input | E[token] + s A[token] B |
+| Generation body | Fresh causal transformer blocks, independent positional mechanism and final normalization |
+| Generation logits | For a row state h, compute h Eᵀ + s (h Bᵀ) Aᵀ |
 
-Each checkpoint rounds up to a cycle of ten documents. Complete all arms at a milestone before advancing. The runner completes the entire trajectory for a seed before moving to the next seed. Extension steps reuse the previous optimizer and data cursor. The full schedule is approximately 1.5 billion student targets across runs. Earlier milestones are included.
+The adapter belongs exclusively to generation. Never merge it into E. Apply the factors directly and avoid a persistent second vocabulary matrix. Exclude E from the optimizer and decoder checkpoint. Record its digest and the tokenizer revision in the decoder manifest. The decoder imports no encoder block, positional weights, pooler or masked-LM transform. It can run using E and its own weights alone.
 
-**Primary endpoint** — language-macro student top-1 accuracy difference versus CE at 10,000,640 targets on the fixed test split. Report percentage points, each seed and language, then the paired mean. Use two-sided paired document resampling stratified by language with seeds held together. Correct the nine comparisons to CE for multiple testing. Report training-seed variation separately. Three seeds cannot establish population-level stability.
+The [pinned artifacts](docs/DATA.md) identify the source table for the study. Before claiming deployment savings, verify that the actual retrieval artifact and generator use the same table, row order, precision and compatible storage. Equal values in two separate allocations consume memory twice. Report shared on-disk bytes and measured resident bytes separately. The two inference paths can execute independently even when backed by one allocation.
 
-Secondary endpoints include NLL, perplexity, top-5, top-10, bits per byte (BPB), throughput, peak GPU allocation, intent accuracy and exact typed span F1. Next-token scores drop the first token and padding. BPB uses the full normalized text including the first token. Compare teachers and students through BPB on identical text. Their native token accuracy and perplexity are not directly comparable.
+## First model weight budget
 
-- Development has 480 documents and 60,960 scored student positions. Evaluate every milestone. Test has 10,240 documents and 1,300,480 scored student positions. Evaluate only at the primary and 50M gates. Keep test outcomes out of tuning, selection and restart decisions. Report the 50M extension separately.
-- For learning speed report the first observed development checkpoint at or below NLL 9, 8 and 7, and the previous checkpoint bracket. Mark unreached thresholds as censored. These coarse checkpoints cannot establish exact crossing times.
-- Report training-loop seconds separately from setup, mapping, checkpointing and evaluation. Processing time includes document reads and tokenizer overhead. Compare only overlapping observed time ranges. Equal tokens do not imply equal GPU cost. Dedicated fixed-time reruns would strengthen a compute-efficiency claim.
-- Probes fit the same fresh linear heads on frozen final-layer features. Average token states for intent. Predict typed BIO slots per token with strict start, end and type matching. Report coverage of representable annotations. The historical pilot used a different untyped probe.
-- The current pipeline does not score open-ended generation, retrieval, QA, native-device latency or general multilingual retention. The cold causal probe is a reference for changes in features. A bidirectional encoder control, independent test corpus and generation study are still needed for wider claims.
+The first screen uses width 384, 12 new blocks, standard multi-head causal attention, a two-matrix 1,536-wide feed-forward layer, rotary positions, two RMSNorm scales per block and one final scale. There are no biases, extra vocabulary head, or learned position table. Let d = 384 and V = 250,002.
 
-## Interpretation and stop rules
+| Component | Parameters | Incremental FP16 bytes |
+|---|---:|---:|
+| Existing E, reused unchanged | 96,000,768 | 0 if physically shared |
+| Fresh body, 12 × (12d² + 2d) + d | 21,243,264 | 42,486,528 |
+| Rank-8 embedding LoRA, r × (V + d) | 2,003,088 | 4,006,176 |
+| **Decoder additions** | **23,246,352** | **46,492,704** |
 
-Treat a small top-1 gain, higher compute, degraded downstream scores or disagreement across seeds as a tradeoff. Do not infer novelty from combining published ideas. Preserve all methods including negative outcomes. A result is suitable for a paper only after the planned paired runs, failure accounting, independent replication and an assessment of the practical size of observed gains. No universal minimum effect is assumed.
+E itself occupies 192,001,536 bytes at FP16. If the runtime makes a private FP16 copy, add that cost. These calculations describe weights only. Measure cache, activation, temporary logit buffers and peak memory separately. Tying saves storage. Each generated token still requires scoring the vocabulary.
 
-A changed loss, data filter, model hash or causal alignment invalidates paired restart equivalence. Stop and isolate affected artifacts. Start a new study version from the same original encoder rather than silently mixing checkpoints. Never substitute training-fit metrics for held-out evidence.
+## Experiments
+
+### 1. Verify correctness on the local GPU
+
+- Assert the frozen base storage is shared in the target runtime and excluded from gradients, optimizer state and serialized decoder weights. Verify its digest before and after a decoder update and reload. No retrieval forward pass is required.
+- On a small CUDA fixture compare the factored lookup and logits with a materialized reference, including gradients from both uses of the tied adapter. Check both zero and nonzero deltas, no future-token leakage, label shifts, chunked vs full cross-entropy (CE), KD weight zero vs CE and optimizer restart parity. Verify dropout and data order.
+- Check KL direction, student gradients, padding, UTF-8 boundary handling and exact decoded prefixes against small independent references. Confirm Gemma stays frozen. Resolve numerical discrepancies before evaluating methods.
+
+### 2. Separate adaptation from teacher supervision
+
+Keep the decoder initialization, data, training targets and optimizer comparable within each paired seed. Apply CE on all student targets from update one. Main KD arms add teacher supervision immediately. Start with ALM, then compare common-prefix ULD separately. Report auxiliary training costs and label the ordinal diagnostic explicitly.
+
+| Shared table | CE | CE + cross-tokenizer KD |
+|---|---|---|
+| Frozen E with no adapter | Baseline | KD effect with fixed rows |
+| Frozen E with decoder LoRA | Adapter effect without KD | Proposed combination |
+
+**Main KD contrast** — Compare the proposed combination with the identical LoRA decoder trained using CE. Compare that gain with the KD gain without LoRA. An interaction would indicate that the adapter changes how useful KD is. A gain from LoRA alone does not establish a benefit from Gemma.
+
+**Deployment controls** — Compare with a standalone causal model at the same incremental weight budget, counting its tokenizer and vocabulary table. Also compare with a private trainable table at the same body size to measure the quality cost of sharing. Use a row-permuted frozen table as a diagnostic for the value of the pretrained token geometry. Distinguish matching on bytes, data and wall time. Report bits per UTF-8 byte and generation metrics on identical text across tokenizers.
+
+### 3. Evaluate distillation and diagnose failures
+
+Follow the [method checklist](docs/METHODS.md) for X-Token and SimCT. Compare shared teacher head, dual-space KD and intermediate matching separately. Keep warm-start and on-policy comparisons distinct. Label all deviations. Legacy projection and four-choice scoring remain approximations.
+
+Treat collapse and teacher timing as secondary questions. Record top-token concentration, entropy, advantage from correct vs shuffled prefixes, per-layer CE/KD gradient norms and cosine, clipping, teacher coverage and training throughput. A repeated argmax alone cannot establish loss of context. If instability appears, check CE and KD at paired learning rates and auxiliary coefficients before attributing it to tokenizer mismatch. Early-only vs late-only KD can be studied with the same number of teacher positions and no optimizer reset.
+
+### 4. Confirm multilingual generation quality
+
+- Keep the ten languages and frozen split indexes from [data provenance](docs/DATA.md). Use dev for diagnosis and selection. Keep prior test outcomes sealed. Freeze the new protocol, evaluation tasks, seeds, stopping rules, cost budgets, meaningful effect sizes and complete-cohort analysis before scoring any new held-out runs.
+- Development checks at 101,120 and 500,480 student targets diagnose implementation and stability only. A target is one next token the decoder is trained to predict. These checkpoints cover 790 and 3,910 passages, respectively, across ten languages. Decide the main budget from learning curves for fresh blocks. The previous 10M milestone and runtime estimates do not establish convergence here.
+- Use paired fresh seeds and a fixed teacher and student data order within each seed. Report each seed and language. Use paired document resampling stratified by language and describe seed variability separately. Never omit failed runs.
+- Report multilingual NLL, bits per byte, native next-token accuracy, controlled generation quality, repetition, incremental package and runtime bytes, prefill and decoding latency, peak memory and training cost. Measure the full vocabulary projection and LoRA overhead. Define a real multilingual generation task and scoring rubric before making utility claims. Retrieval performance is outside scope.
+
+## Operating constraints
+
+Use the local NVIDIA laptop GPU exclusively for numerical experiments, training and evaluation. Host work covers data preparation, bookkeeping and reporting. Use one exclusive process, verify CUDA, AC and disk space, preserve optimizer, RNG and sampler state in atomic checkpoints, and keep outputs under ignored `local-runs/` paths. The legacy trainer stays retired. Use only explicitly authorized time windows and reviewed aggregate exports. See [decision criteria](docs/IMPACT.md).
+
+**Current window** — On 17 December 2026 the local queue is bounded by 18:00 IST. At each budget, complete three paired seeds across CE, ALM and common-prefix ULD, first with rank-8 LoRA and then with the frozen table alone. The [schedule and evaluation protocol](docs/EXPERIMENTS.md) specify the order, paired estimates and cutoff rules. Time limits can leave partial groups. Physical sharing at deployment, controlled generation quality and the standalone budget control remain open.

@@ -26,6 +26,6 @@ Dual-space KD led CE by 0.597 percentage points but took about 2.28 times as lon
 ## Records and scope
 
 - [Paired development results](first-gate.csv), [per-language records](by_language.csv), [prediction diversity](diversity.csv) and [training roster audit](roster.csv).
-- One complete ten-arm cohort was analyzed. The controlled restart was tested on the overlap arm at 49,152 tokens, then on CE at 131,072 tokens on the way to the next milestone. Rolling checkpoint files advance as the experiment continues.
+- One complete ten-arm cohort was analyzed. The controlled restart was tested on the overlap arm at 49,152 tokens, then on CE at 131,072 tokens on the way to the next milestone. Rolling checkpoint files advanced until the [subsequent stop](STOP.md).
 - Eleven local checks passed together with CUDA and local input tests enabled. The five portable checks run in a clean checkout without provisioned data. No primary or extension test outcomes were analyzed.
-- The [study charter](../CHARTER.md) and [runbook](../docs/RUNBOOK.md) define the prospective comparisons. No hyperparameters, budgets, or training order were changed in response to this diagnostic.
+- The [study charter](../docs/DIRECT_V1.md) and [runbook](../docs/RUNBOOK.md) define the prospective comparisons. No hyperparameters, budgets, or training order were changed in response to this diagnostic.

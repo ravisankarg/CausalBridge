@@ -1,43 +1,35 @@
-# Handoff for CausalBridge
+# CausalBridge handoff
 
-The active project is the **direct** study in `direct/`. Read [CHARTER.md](CHARTER.md) and [the runbook](docs/RUNBOOK.md) first. Work from the repository root. The laptop checkout is under `~/codex/distill_diff_token`. The environment used for this run is `../CGQP/.venv/bin/python`. GitHub is a source and evidence snapshot. The live model state resides on the laptop.
+Read [the charter](CHARTER.md), [current protocol](docs/EXPERIMENTS.md) and [data contract](docs/DATA.md). The original converted-encoder experiment was [stopped and archived](evidence/STOP.md). Keep `direct/run.py`, `direct/start.sh` and the historical pilots off. The active pipeline imports the frozen corpus utilities only. Running the legacy trainer in this checkout would begin a new old-protocol run.
 
-## First minute of any handoff
+## Inspect first
 
-Run these read-only checks locally before making claims about progress.
+Use the repository root. Status commands and reports require no model inference.
 
 ```bash
-pwd
+date -Is
 git status --short --branch
-systemctl --user status direct-gemma.service --no-pager
-ps -eo pid,etime,args | grep '[p]ython.*direct/run.py'
+systemctl --user list-units --all 'causalbridge*' --no-pager
+systemctl --user list-timers --all --no-pager | grep causalbridge
 nvidia-smi
 df -h .
-tail -n 12 direct/train.log
-cat direct/status.json
-tail -n 12 direct/curve.csv
-ls -lh direct/runs/*.pt
-sha256sum -c evidence/protocol.sha256
+tail -n 5 local-runs/{shared-01,uld-01,day-01}/train.log
+python3 -B -m reports.day
 ```
 
-A missing transient unit after reboot does not imply data loss. A stale status file may describe an uncommitted step. Compare file dates, processes, log checkpoints and completed development reports. Check for an active trainer even when systemd is inactive. Never run a second trainer, benchmark, check script or GPU probe on top of a live process. Do not launch training on a different machine or in cloud CI.
+The 17 December 2026 training window ends at **18:00 IST**. The independent stop timers are specific to this window. No extension is authorized by this run. A transient unit can disappear on completion. Check completion files and logs before identifying a failure. A queued shell and one active GPU trainer are expected during the transition.
 
-## Latest published milestone
+| Local directory | Service | Evidence |
+|---|---|---|
+| `local-runs/shared-01` | `causalbridge-alm` | Seed 101 ALM and CE, complete through 500,480 |
+| `local-runs/uld-01` | `causalbridge-uld` | Ordinal diagnostic, then common-prefix ULD. Check `complete.json` |
+| `local-runs/day-01` | `causalbridge-day` | Paired runs and local replay analysis. Check `status.json`, `*.dev.json`, `paired-*.json`, `stopped.json` and the log |
 
-The [first development cohort](evidence/FIRST_GATE.md) is complete at 101,120 tokens per arm for seed 17. At the time of the snapshot the laptop was advancing toward 500,480. This is a dated observation. Check the live files for newer progress. Seven arms showed constant argmax predictions in a post-hoc subset replay. Recheck prediction diversity at later complete cohorts while exact-step checkpoints are available. Avoid tuning against the test set. The temporary CE diagnostic hard link was released. The main rolling checkpoint was unaffected.
+## Safeguards and continuation
 
-## State and priorities
-
-1. The user wants to isolate the value of KD from the **first update** after causal conversion. Preserve the original model, tied frozen embeddings, full student blocks, no warm-up, seed order and data filters. This is CE plus KD, with CE-only and shuffled-target controls.
-2. The original historical decoder was unavailable. The root-level pilot and the six-language study used warm-up and offset-based matching. Do not load their saved weights or present their scores as current evidence. The first direct attempt was invalidated by prefix leakage. Its local scratch metadata lives under ignored `direct/rejected/` and must never enter a run.
-3. The accepted direct runner uses decoded byte prefixes. Confirm [alignment checks](docs/ALIGNMENT.md) and hashes after any environment change. Its order is seed, milestone, arm. The original seed order is 17, 29, 43. Validate all arms and seeds before making comparative conclusions. The earliest development gate is a smoke check.
-4. On interruption, preserve the latest atomic checkpoint with optimizer states, up/down/mid projections and counters. Read [recovery](docs/RUNBOOK.md#recovery) before restarting. An unfinished arm resumes from the last saved update. Never reset the job merely to obtain a clean log.
-5. The corpus comes exclusively from the parent project's train file. Never inspect or repurpose that project's protected test or development records. Never use CausalBridge test outcomes for tuning or early selection. The direct test gates are 10M and 50M only.
-6. The laptop has tight storage. Check free space and AC power. Do not delete other workspaces, caches, prior checkpoints, models or user files. Never bypass the CUDA or disk guards. Record blockers and completed milestones precisely.
-7. Keep automated publishing off. Review the exact staged file list before any authorized push. No data, sample text, model weights, optimizer states, private credentials, host logs or per-document predictions in Git. The published snapshots are aggregate only.
-
-## Reporting
-
-Quote actual training tokens, KD position counts, seed, number of complete arms and split. Distinguish a CUDA allocation, a smoke run, a successful checkpoint replay, a completed milestone, and a final experiment. Report macro and per-language differences, uncertainty and runtime. Do not compare native token perplexities across different vocabularies. Do not claim to have trained an encoder path or deployed a phone model.
-
-For a new protocol revision, isolate its output directory and preserve the current trial. The trainer guards its own file hashes. Editing a running Python file will not update its loaded code and can prevent later restoration. Do not overwrite the evidence checksums to evade a mismatch.
+- All training, scoring, bootstrap and numerical checks use only the local NVIDIA GPU. No hosted training or CPU model fallback. Use the existing `../CGQP/.venv/bin/python`. One trainer under `direct/run.lock`. The day service waits for ULD, power and the lock. Recheck the actual GPU and storage before a fresh launch. The [run guide](docs/EXPERIMENTS.md) covers checks and resumption.
+- Never change the pinned Python files under `bridge/`, `ranked/` or `campaign/` for an existing run. The source, input, device and order fingerprints guard resumes. Keep exact milestone links, rolling checkpoints, Adam state, CUDA RNG, counters and sampler order. A progress entry can be ahead of the last save. Use a new version and new paths for new code.
+- Confirm the previous unit is inactive before any authorized resume. Use the original launcher and an explicit unexpired cutoff. Do not delete completion records or overwrite earlier checkpoints. Log any failed arm, replay or parity check. Incomplete groups cannot support a paired mean.
+- The encoder is separate. Preserve its frozen matrix and tied decoder-only update. No retrieval benchmark or reindexing. No parent evaluation data, prior test analysis, blind results or generation-quality claims from these dev curves.
+- Keep weights, private text, credentials, per-document outputs, logs and checkpoints outside Git. Review staged changes for every authorized publication. The static site uses `docs/results.json` generated from completed development aggregates. Training never pushes to GitHub.
+- For follow-up work read [decision criteria](docs/IMPACT.md), [the prefix audit](docs/BASELINES.md) and [method checks](docs/METHODS.md). Report the largest **complete** paired budget, actual training time, seed and language variation, missing arms, and the LoRA-by-KD interaction. Validate later on an independently specified generation task.

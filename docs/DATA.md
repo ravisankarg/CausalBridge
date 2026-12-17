@@ -10,7 +10,7 @@ Use standard Hugging Face cache snapshots below `~/.cache/huggingface/hub`. The 
 | Same student, converted serialization | 7bb5245b14376eb5297d03d213f176ca0c4a6b04 | model.safetensors |
 | google/gemma-3-270m | 9b0cfec892e2bc2afd938c98eabe4e4a7b1e0ca1 | config.json, tokenizer.json and model.safetensors |
 
-The original masked LM transform and bias are loaded. Missing tied decoder aliases are allowed. The student input and output matrices must reference the same frozen parameter. No adapter-merged or instruction-tuned teacher is used.
+The new decoder uses the original vocabulary, tokenizer and frozen word matrix only. Verify the exact row order and table digest against the deployed retrieval instance before claiming sharing. Initialize new causal blocks and decoder-only LoRA. Tie the decoder lookup and output to the same effective matrix. The archived direct study also loaded the pretrained encoder blocks and masked LM transform and bias. Those weights are excluded from the new decoder. The teacher is the frozen base model.
 
 ## Text source
 
@@ -21,7 +21,7 @@ Only `../CGQP/data/corpus-v4/prepared/train.jsonl` is read. It is an existing lo
 - Deduplicate normalized excerpts globally using a 128-bit SHA-256 prefix. Store document references and hashes locally. The first 48 retained records per language are development, the next 1,024 are held out and the following 39,063 are training. Balanced incremental tranches are shuffled per seed. Exact deduplication cannot rule out translations, near-duplicates or model pretraining exposure.
 - `direct/offsets.json`, split indexes and per-document metrics stay untracked. No original article text belongs in Git. The [input digests](../evidence/inputs.sha256) identify the frozen index versions. Use a separate directory and a distinct protocol for a new source.
 
-## Supervised diagnostics
+## Supervised diagnostics for the archived direct study
 
 Use the original MASSIVE 1.1 archive at `~/.cache/cgqp-benchmarks/amazon-massive-dataset-1.1.tar.gz`. Its SHA-256 is `4cba5faa11c71437928e17cb1b9b3d8b8e727e7ea363a3a9a8045e19c0491577`. See [MASSIVE](https://huggingface.co/datasets/AmazonScience/massive) and the archive citation and license.
 

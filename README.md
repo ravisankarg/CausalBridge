@@ -1,56 +1,49 @@
 # CausalBridge
 
-**Can a teacher with a different tokenizer accelerate the conversion of a multilingual encoder into a causal language model?**
+**Can a new multilingual decoder reuse a frozen retrieval vocabulary and benefit from a teacher with a different tokenizer?**
 
-CausalBridge compares frozen Gemma 3 270M base with the same mMiniLMv2 student under ten training recipes. The student keeps its own tokenizer, original masked-LM transform and frozen tied vocabulary matrix. We change the attention mask and train on next-token prediction from the first update. There is no separate causal pretraining stage, pretrained bridge or teacher at student inference.
+**[Explore results on GitHub Pages](https://ravisankarg.github.io/CausalBridge/)** · [Research charter](CHARTER.md) · [Reproduction guide](docs/EXPERIMENTS.md) · [Development scores](docs/results.json) · [Agent handoff](AGENTS.md)
 
-[Research charter](CHARTER.md) · [Agent handoff](AGENTS.md) · [Reproduction](docs/RUNBOOK.md) · [Data](docs/DATA.md) · [Evidence](evidence/README.md)
+The current experiments compare cross-entropy (CE), Approximate Likelihood Matching (ALM) and Universal Logit Distillation (ULD) on ten languages. The control and distilled students start from matching weights and see the same text. The main ULD variant uses common decoded prefixes. The paper's ordinal alignment is a separate diagnostic because the teacher can have seen more text.
 
-## First development checkpoint
+**17 December 2026 · Development study.** At 500,480 student tokens with rank-8 LoRA, seed 101, CE reached 8.775% top-1 accuracy and ALM reached 7.749%. The [interactive tables](https://ravisankarg.github.io/CausalBridge/#results) show completed CE, ALM and ULD checkpoints, costs and language breakdowns. These early scores cannot establish a winner. The longer study repeats the comparison across three seeds with and without the adapter. Test outcomes remain sealed.
 
-All ten arms completed 101,120 student targets for seed 17. Dual-space KD reached 4.618% top-1 accuracy and CE reached 4.021%. Seven methods, including the hybrid, each selected a single token throughout a 5,080-position replay subset. The study continues. Read [the diagnostic and full table](evidence/FIRST_GATE.md) before interpreting these scores.
-
-## Study design
-
-| Dimension | Direct study |
+| Resource | Contents |
 |---|---|
-| Teacher | [Gemma 3 270M base](https://huggingface.co/google/gemma-3-270m), 268,098,176 parameters, hidden width 640 |
-| Student | [mMiniLMv2 L12 H384 distilled from XLM-R Large](https://huggingface.co/nreimers/mMiniLMv2-L12-H384-distilled-from-XLMR-Large), 117,891,474 parameters, width 384 |
-| Starting point | Same pretrained encoder in causal mode, including its native readout. Frozen tied word table. All 12 blocks train. |
-| Languages | English, Spanish, Hindi, Tamil, Arabic, Japanese, Korean, Kannada, Telugu, Chinese |
-| Budget | Primary 10M student tokens per arm and seed. Extension to 25M and 50M. Three paired seeds. |
-| Evaluation | Ten-language development curves, fixed test gates, bits per UTF-8 byte, top-k accuracy, intent and typed slot probes |
-| Hardware | One local NVIDIA laptop GPU, 4 GiB VRAM. BF16 autocast, full-vocabulary CE in chunks. No CPU fallback. |
+| [Architecture](bridge/model.py) and [design rationale](docs/IMPACT.md) | Fresh 12-block decoder, one read-only word matrix and tied LoRA |
+| [CE and ALM](bridge/) · [ULD](ranked/) · [method audit](docs/BASELINES.md) | Training code, exact loss choices, prefix checks and GPU tests |
+| [Experiment queue](campaign/) · [development evaluator](bridge/engine.py) · [paired analysis](campaign/paired.py) | Matched seeds, checkpoint recovery, multilingual scores and uncertainty |
+| [Inputs](docs/DATA.md) · [dependencies](requirements.txt) · [reports](reports/) | Source fingerprints, environment and aggregate exports |
+| [Further references](docs/METHODS.md) | Requirements for later X-Token and SimCT comparisons |
 
-The chart below describes **training**. A deployed student only needs its own decoder and head.
+## Two independent inference paths
 
 ```mermaid
 flowchart LR
-  X[Same text] --> A[MiniLM tokenizer]
-  X --> B[Gemma tokenizer]
-  A --> S[Causal MiniLM]
-  B --> T[Frozen Gemma]
-  S --> CE[Full vocabulary CE]
-  T --> D[Selected distillation loss]
-  S --> D
-  A --> P[Decoded prefix alignment]
-  B --> P
-  P --> D
-  CE --> U[Student update]
-  D --> U
+  E[Read-only MiniLM word table] --> R[Original retrieval encoder]
+  R --> V[Search vectors]
+  E --> I[Decoder input lookup]
+  A[Decoder-only LoRA] --> I
+  I --> B[Fresh causal blocks]
+  B --> O[Tied decoder output]
+  E --> O
+  A --> O
+  O --> T[Next token]
 ```
+
+The encoder stays unchanged. The generator learns its own low-rank embedding update and causal blocks. Gemma 3 270M supplies training supervision only. The study measures generation quality and incremental cost. A matched CE-only decoder separates the effect of distillation from the effect of adapting the word table.
 
 ## Working with this repository
 
-The current research lives in [direct/](direct). The run uses local, separately provisioned data and model files. A clean clone contains source, protocols, tests, aggregate evidence and hashes. It cannot recover a running optimizer or reconstruct the private 38.75 GB input from Git alone.
+The [original charter](docs/DIRECT_V1.md) and [direct/](direct) preserve the original experiment. Its model and data files are provisioned locally. A clean clone contains source, protocols, tests, aggregate evidence and hashes. It cannot recover a running optimizer or reconstruct the private 38.75 GB input from Git alone.
 
-For an existing laptop run, read [AGENTS.md](AGENTS.md) **before starting a process**. To check the committed contracts in a clean clone, run the following command with Python 3.10 or later.
+Read [AGENTS.md](AGENTS.md) before starting any process. Keep the old trainer off. To check the committed contracts in a clean clone, run the following command with Python 3.10 or later.
 
 ```bash
 python3 -m unittest discover -s tests -v
 ```
 
-Numerical work, including benchmarks and probe fitting, requires the local CUDA setup. No hosted runner launches training. Use the [runbook](docs/RUNBOOK.md) for the remaining integration and GPU checks.
+Numerical work, including benchmarks and probe fitting, requires the local CUDA setup. No hosted runner launches training. The [historical runbook](docs/RUNBOOK.md) applies only to the archived version.
 
 ## Prior work in this workspace
 

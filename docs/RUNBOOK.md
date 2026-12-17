@@ -1,4 +1,6 @@
-# Local runbook
+# Historical runbook for direct v1
+
+**Retired on 17 December 2026.** These are the original instructions for an isolated historical checkout only. The outputs were moved into a [local archive](../evidence/STOP.md). Keep the legacy runner off. Use the [new plan](../CHARTER.md) for current work.
 
 Start from the repo root on the authorized NVIDIA laptop. For an existing run, use [the handoff](../AGENTS.md) first. These steps do not authorize reinitializing a live experiment.
 
@@ -82,7 +84,7 @@ Each LM record stores number of native tokens, UTF-8 bytes, matched student posi
 
 ## Interpretation
 
-The [charter](../CHARTER.md) defines which endpoints support claims. Compare complete paired cohorts only. Keep the paper-facing snapshot separate from the live directory and state which gates are missing. Do not open test outcomes for tuning. The historical pilot scripts at repository root have their own entrypoints and artifacts.
+The [charter](DIRECT_V1.md) defines which endpoints support claims. Compare complete paired cohorts only. Keep the paper-facing snapshot separate from the live directory and state which gates are missing. Do not open test outcomes for tuning. The historical pilot scripts at repository root have their own entrypoints and artifacts.
 
 ## Analysis after a gate
 
