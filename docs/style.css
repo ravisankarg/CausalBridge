@@ -135,3 +135,7 @@ footer { margin-top:4rem; color:#bcd2d4; font-size:.9rem }
  .note { padding:1.15rem }
 }
 @media(prefers-reduced-motion:no-preference) { html { scroll-behavior:smooth } }
+#trajectory { margin:14px auto; width:96%; max-width:950px }
+#trajectory svg { width:100%; display:block; font:15px Arial,sans-serif; fill:#354f58 }
+#efficiency .scroll { margin-top:1rem }
+#curve-note { margin-top:0; max-width:83ch }

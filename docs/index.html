@@ -34,13 +34,13 @@
  <dl class="wrap numbers">
   <div><dt>Shared parameters</dt><dd>96.00<span>M</span></dd></div>
   <div><dt>Trainable with LoRA</dt><dd>23.25<span>M</span></dd></div>
-  <div><dt>Additional FP16 weights</dt><dd>46.49 <span>MB</span></dd></div>
+  <div><dt>Extra FP16 weights if shared</dt><dd>46.49 <span>MB</span></dd></div>
   <div><dt>Languages</dt><dd>10</dd></div>
  </dl>
  <section class="wrap section" id="results">
   <div class="part">01 &nbsp;/&nbsp; Development data</div>
   <div class="sectiontitle"><h2>Experiment results</h2><a class="textlink" href="./results.json" download="causalbridge-dev.json">Download JSON ↓</a></div>
-  <p class="lede">Compare the same student over 60,960 predictions from 480 unseen development passages. Each language contributes equally.</p>
+  <p class="lede">Compare the same student over 60,960 predictions from 480 development passages excluded from training. Each language contributes equally.</p>
   <div id="message" role="status">Loading checkpoint scores…</div>
   <noscript>Enable JavaScript for the interactive tables or download the aggregate data.</noscript>
   <div id="board" hidden>
@@ -63,6 +63,15 @@
     <summary>Language breakdown<span class="small" id="locale-label"></span></summary>
     <div class="scroll" tabindex="0" aria-label="Scrollable language scores"><table><thead id="langhead"></thead><tbody id="langs"></tbody></table></div>
     <div class="fine">Shading shows the size of the change from CE. Green indicates improvement and rust indicates a regression. For the time view this table shows top-1 accuracy.</div>
+   </details>
+   <details id="efficiency" open>
+    <summary>Accuracy and training cost</summary>
+    <p id="curve-note" class="fine"></p>
+    <div class="scroll" tabindex="0" aria-label="Scrollable accuracy chart"><div id="trajectory"></div></div>
+    <div class="scroll" tabindex="0" aria-label="Scrollable cost and prediction diagnostics">
+     <table><thead><tr><th>At selected budget</th><th>Time vs. CE</th><th>Tokens / s</th><th>Distinct predictions</th><th>Most common prediction</th></tr></thead><tbody id="efftable"></tbody></table>
+    </div>
+    <p class="fine">The distinct count covers tokens that ranked first at least once. The last column shows how often the most frequent prediction ranked first. Both are computed over the same development passages. A concentrated distribution alone cannot establish that a model ignores context.</p>
    </details>
    <div class="note"><b>How to read these results</b><p>A target is one next token. Each training passage has 128 targets. Five passages form an optimizer update. A checkpoint is an observation along a learning curve. Different seeds test sensitivity to initialization and order. Only complete groups contribute to a three-seed mean.</p><p>These are exploratory measurements. We have not established final generation quality, on-device memory savings or a winning distillation method.</p></div>
   </div>

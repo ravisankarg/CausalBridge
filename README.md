@@ -6,7 +6,20 @@
 
 The current experiments compare cross-entropy (CE), Approximate Likelihood Matching (ALM) and Universal Logit Distillation (ULD) on ten languages. The control and distilled students start from matching weights and see the same text. The main ULD variant uses common decoded prefixes. The paper's ordinal alignment is a separate diagnostic because the teacher can have seen more text.
 
-**17 December 2026 · Development study.** At 500,480 student tokens with rank-8 LoRA, seed 101, CE reached 8.775% top-1 accuracy and ALM reached 7.749%. The [interactive tables](https://ravisankarg.github.io/CausalBridge/#results) show completed CE, ALM and ULD checkpoints, costs and language breakdowns. These early scores cannot establish a winner. The longer study repeats the comparison across three seeds with and without the adapter. Test outcomes remain sealed.
+## First development comparison
+
+**17 December 2026 · Seed 101, rank-8 LoRA, 500,480 student tokens.** The native decoder scored 60,960 next-token predictions in 480 development passages. CE had the highest top-1 accuracy in all ten languages. Common-prefix ULD improved on ordinal ULD by 0.080 percentage points here, compared with 0.635 points at 101,120 tokens. The variants also differ in CE label count. A single seed cannot establish a durable ranking or an effect of alignment alone.
+
+| Method | CE labels | Top-1 ↑ | Top-5 ↑ | NLL ↓ | Bits/byte ↓ | Update time |
+|---|---:|---:|---:|---:|---:|---:|
+| CE | 500,480 | 8.775% | 18.819% | 6.699 | 1.824 | 164 s |
+| ALM | 500,480 | 7.749% | 17.208% | 6.873 | 1.868 | 532 s |
+| ULD, common prefix | 500,480 | 7.664% | 18.238% | 6.946 | 1.894 | 672 s |
+| ULD, ordinal diagnostic | 487,819 | 7.584% | 18.040% | 6.980 | 1.904 | 718 s |
+
+The [interactive tables](https://ravisankarg.github.io/CausalBridge/#results) show both checkpoints, training costs, prediction diversity and per-language results. The longer study repeats the comparison across three seeds, with and without the adapter. Dedicated test outcomes remain sealed.
+
+## Experiment resources
 
 | Resource | Contents |
 |---|---|
@@ -31,7 +44,7 @@ flowchart LR
   O --> T[Next token]
 ```
 
-The encoder stays unchanged. The generator learns its own low-rank embedding update and causal blocks. Gemma 3 270M supplies training supervision only. The study measures generation quality and incremental cost. A matched CE-only decoder separates the effect of distillation from the effect of adapting the word table.
+The encoder stays unchanged. The generator learns its own low-rank embedding update and causal blocks. Gemma 3 270M supplies training supervision only. The study aims to measure generation quality and incremental cost. These first results measure next-token prediction only. A matched CE-only decoder separates the effect of distillation from the effect of adapting the word table.
 
 ## Working with this repository
 

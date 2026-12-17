@@ -17,12 +17,12 @@ tail -n 5 local-runs/{shared-01,uld-01,day-01}/train.log
 python3 -B -m reports.day
 ```
 
-The 17 December 2026 training window ends at **18:00 IST**. The independent stop timers are specific to this window. No extension is authorized by this run. A transient unit can disappear on completion. Check completion files and logs before identifying a failure. A queued shell and one active GPU trainer are expected during the transition.
+The 17 December 2026 training window ends at **18:00 IST**. The independent stop timers are specific to this window. No extension is authorized by this run. A transient unit can disappear on completion. Check completion files and logs before identifying a failure. The ULD screen completed at 08:58 IST and the day queue started seed 211. The one-time local summary timer is scheduled for 18:00:05 IST and writes `local-runs/day-01/summary.md` after the cutoff. The public site is a reviewed snapshot.
 
 | Local directory | Service | Evidence |
 |---|---|---|
 | `local-runs/shared-01` | `causalbridge-alm` | Seed 101 ALM and CE, complete through 500,480 |
-| `local-runs/uld-01` | `causalbridge-uld` | Ordinal diagnostic, then common-prefix ULD. Check `complete.json` |
+| `local-runs/uld-01` | `causalbridge-uld` | Seed 101 ordinal and common-prefix ULD, complete through 500,480 |
 | `local-runs/day-01` | `causalbridge-day` | Paired runs and local replay analysis. Check `status.json`, `*.dev.json`, `paired-*.json`, `stopped.json` and the log |
 
 ## Safeguards and continuation
