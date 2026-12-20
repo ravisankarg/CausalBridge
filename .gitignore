@@ -30,6 +30,7 @@ __pycache__/
 *.npz
 *.json
 !docs/results.json
+!docs/recheck.json
 direct/runs/
 direct/curve.csv
 multi/*.csv

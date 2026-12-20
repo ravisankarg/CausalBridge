@@ -1,6 +1,8 @@
 # CausalBridge research charter
 
-**17 December 2026 · Development study.** The [current protocol](docs/EXPERIMENTS.md) compares CE, ALM and common-prefix ULD. The paper's ordinal ULD is a separate diagnostic. See the [results](https://ravisankarg.github.io/CausalBridge/#results). The previous [encoder conversion study](docs/DIRECT_V1.md) used pretrained blocks and was [stopped and archived](evidence/STOP.md). Dedicated test outcomes remain sealed.
+**19 December 2026 · Follow-up.** The [implementation audit and results](docs/RECHECK.md) cover X-Token from fresh blocks, SimCT and SimpleOPD from matched supervised checkpoints, and separate single-seed implementation checks. [Explore the results](https://ravisankarg.github.io/CausalBridge/#results).
+
+**17 December 2026 · Development study.** The [initial protocol](docs/EXPERIMENTS.md) compares CE, ALM and common-prefix ULD. The paper's ordinal ULD is a separate diagnostic. See the [ALM and ULD results](https://ravisankarg.github.io/CausalBridge/#baselines). The previous [encoder conversion study](docs/DIRECT_V1.md) used pretrained blocks and was [stopped and archived](evidence/STOP.md). Dedicated test outcomes remain sealed.
 
 ## Research question
 
@@ -74,4 +76,4 @@ Treat collapse and teacher timing as secondary questions. Record top-token conce
 
 Use the local NVIDIA laptop GPU exclusively for numerical experiments, training and evaluation. Host work covers data preparation, bookkeeping and reporting. Use one exclusive process, verify CUDA, AC and disk space, preserve optimizer, RNG and sampler state in atomic checkpoints, and keep outputs under ignored `local-runs/` paths. The legacy trainer stays retired. Use only explicitly authorized time windows and reviewed aggregate exports. See [decision criteria](docs/IMPACT.md).
 
-**Current window** — On 17 December 2026 the local queue is bounded by 18:00 IST. At each budget, complete three paired seeds across CE, ALM and common-prefix ULD, first with rank-8 LoRA and then with the frozen table alone. The [schedule and evaluation protocol](docs/EXPERIMENTS.md) specify the order, paired estimates and cutoff rules. Time limits can leave partial groups. Physical sharing at deployment, controlled generation quality and the standalone budget control remain open.
+**Completed windows.** The 17 and 19 December 2026 windows each ended at 18:00 IST. The first queue aimed to complete three paired seeds across CE, ALM and common-prefix ULD, first with rank-8 LoRA and then with the frozen table alone. The [schedule and evaluation protocol](docs/EXPERIMENTS.md) specify the order, paired estimates and cutoff rules. Time limits can leave partial groups. Physical sharing at deployment, controlled generation quality and the standalone budget control remain open.

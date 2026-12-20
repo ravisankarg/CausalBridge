@@ -1,8 +1,10 @@
 # Reference implementations and fidelity checks
 
-For ALM, the first published baseline, and the ULD position audit see [the first screen](BASELINES.md). See [the experiment guide](EXPERIMENTS.md) for both ULD implementations and training commands. X-Token and SimCT below are candidates for separate follow-up studies.
+**19 December 2026 update.** The [implementation audit](RECHECK.md) documents the equation-based transfers, tests of the released kernels, and remaining differences. The following checklist records the 17 December plan.
 
-The old sparse projection and four-choice candidate losses remain labeled **legacy variants**. The references below were selected on 17 December 2026. The guides and example configurations were checked at these commits. Source-level parity and numerical agreement remain open.
+For ALM, the first published baseline, and the ULD position audit see [the first screen](BASELINES.md). See [the experiment guide](EXPERIMENTS.md) for both ULD implementations and training commands. The [follow-up](RECHECK.md#development-results) separates X-Token from the warm-start SimCT comparison.
+
+The old sparse projection and four-choice candidate losses remain labeled **legacy variants**. The references below were selected on 17 December 2026. The guides and example configurations were checked at these commits. The audit records which loss and gradient checks passed and where the implementations differ.
 
 ## X-Token
 

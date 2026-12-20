@@ -42,7 +42,7 @@ Independent native tokenizer decoding checked both sides against the same source
 | Development | 480 | 52,942 | 0 |
 | Training screen | 3,910 | 430,605 | 0 |
 
-For comparison, pairing by ordinal prediction position through the shorter sequence gave the following counts. This table measures input alignment. See [ULD scores](https://ravisankarg.github.io/CausalBridge/#results) separately.
+For comparison, pairing by ordinal prediction position through the shorter sequence gave the following counts. This table measures input alignment. See [ULD scores](https://ravisankarg.github.io/CausalBridge/#baselines) separately.
 
 | Split | Equal text | Teacher farther ahead | Teacher behind | Incomplete byte sequence |
 |---|---:|---:|---:|---:|

@@ -4,27 +4,28 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>CausalBridge · Multilingual distillation experiments</title>
-<meta name="description" content="Can a small decoder learn from Gemma using the frozen vocabulary of an existing multilingual encoder? Compare cross-tokenizer distillation experiments across ten languages.">
+<meta name="description" content="Explore X-Token, SimCT, SimpleOPD, ALM and ULD with Gemma 3 270M and a decoder sharing a frozen MiniLM word table. Compare next-token accuracy in ten languages.">
 <link rel="icon" href="./mark.svg" type="image/svg+xml">
-<link rel="stylesheet" href="./style.css">
+<link rel="stylesheet" href="./style.css?v=20261219">
 <script src="./site.js" defer></script>
+<script src="./recheck.js?v=20261219" defer></script>
 </head>
 <body>
 <a href="#main" class="skip">Skip to research</a>
 <header>
  <nav class="wrap">
   <a class="brand" href="#main"><img src="./mark.svg" alt="" width="36" height="36">CausalBridge</a>
-  <div class="links"><a href="#results">Results</a><a href="#approach">Study design</a><a href="#methods">Methods</a><a href="#code">Code</a></div>
+  <div class="links"><a href="#results">Results</a><a href="#warm">SimCT</a><a href="#baselines">ALM &amp; ULD</a><a href="#approach">Design</a><a href="#methods">Methods</a><a href="#code">Code</a></div>
   <a class="repo" href="https://github.com/ravisankarg/CausalBridge"><svg width="19" height="19" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 1a11 11 0 0 0-3.48 21.44c.55.1.75-.23.75-.52v-2.04c-3.06.67-3.7-1.3-3.7-1.3-.5-1.27-1.22-1.61-1.22-1.61-1-.69.08-.68.08-.68 1.11.08 1.69 1.14 1.69 1.14.98 1.69 2.58 1.2 3.21.92.1-.72.39-1.21.7-1.49-2.44-.28-5.01-1.22-5.01-5.44 0-1.2.43-2.18 1.13-2.95-.12-.28-.49-1.4.11-2.91 0 0 .92-.3 3.03 1.13a10.49 10.49 0 0 1 5.5 0c2.1-1.43 3.03-1.13 3.03-1.13.6 1.51.23 2.63.11 2.91.7.77 1.13 1.75 1.13 2.95 0 4.23-2.58 5.16-5.03 5.43.4.34.75 1.01.75 2.04v3.03c0 .29.2.63.76.52A11 11 0 0 0 12 1Z"/></svg> GitHub <span>↗</span></a>
  </nav>
 </header>
 <main id="main">
  <section class="wrap hero">
   <div class="intro">
-   <div class="kicker"><i></i> Multilingual language modeling</div>
+   <div class="kicker"><i></i> Multilingual distillation · 19 Dec 2026</div>
    <h1>Causal<span>Bridge</span></h1>
-   <p>Can we add a small generator to a multilingual retriever by reusing its frozen vocabulary?</p>
-   <p class="sub">We train a new causal decoder with Gemma 3 270M as its teacher. Each model keeps its own tokenizer, and the retrieval encoder stays untouched.</p>
+   <p>Does a teacher with a different tokenizer improve a multilingual decoder?</p>
+   <p class="sub">Gemma 3 270M teaches a new decoder that shares MiniLM’s frozen word table. We measure what changes across ten languages while keeping the retrieval encoder untouched.</p>
    <div class="actions"><a class="primary" href="#results">Explore results <span>↓</span></a><a class="textlink" href="https://github.com/ravisankarg/CausalBridge/blob/main/CHARTER.md">Research charter ↗</a></div>
   </div>
   <figure class="schematic">
@@ -38,9 +39,58 @@
   <div><dt>Languages</dt><dd>10</dd></div>
  </dl>
  <section class="wrap section" id="results">
-  <div class="part">01 &nbsp;/&nbsp; Development data &nbsp;·&nbsp; 17 Dec 2026</div>
-  <div class="sectiontitle"><h2>Experiment results</h2><a class="textlink" href="./results.json" download="causalbridge-dev.json">Download JSON ↓</a></div>
-  <p class="lede">At 2,501,120 tokens with rank-8 LoRA, <strong>CE led in all ten languages</strong> on average across three seeds. CE reached 13.17% top-1 accuracy, common-prefix ULD 12.53% and ALM 11.71%. Each evaluation covers 60,960 next-token predictions from 480 development passages.</p>
+  <div class="part">01 &nbsp;/&nbsp; Development results &nbsp;·&nbsp; 19 Dec 2026</div>
+  <div class="sectiontitle"><h2>X-Token results vary by language</h2><a class="textlink" href="./recheck.json" download="causalbridge-dec19-dev.json">Download JSON ↓</a></div>
+  <p class="lede">At 2,501,120 training targets, ordinary cross-entropy (CE) reached <strong>13.17%</strong> next-token accuracy. X-Token with a learned projection reached <strong>12.87%</strong> and took <strong>2.25×</strong> as much update time. The average hides a split across languages.</p>
+  <div class="jump"><a href="#budgets">Training budgets ↓</a><a href="#warm">SimCT vs. SimpleOPD ↓</a><a href="#baselines">ALM &amp; ULD ↓</a><a href="https://github.com/ravisankarg/CausalBridge/blob/main/docs/RECHECK.md">Implementation audit ↗</a></div>
+  <p id="recheck-status" role="status">Loading paired scores…</p>
+  <noscript>Enable JavaScript for the charts. The <a class="textlink" href="https://github.com/ravisankarg/CausalBridge#readme">written findings</a> include the main scores.</noscript>
+  <div id="recheck-board" hidden>
+   <div class="filters">
+    <label>Comparison<select id="pair"></select></label>
+    <label><span id="gate-title">Student targets</span><select id="gate"></select></label>
+    <label>Training seed<select id="pair-seed"></select></label>
+    <label>Measure<select id="measure"><option value="top1">Top-1 accuracy</option><option value="top5">Top-5 accuracy</option><option value="nll">Token loss</option><option value="bpb">Bits per byte</option></select></label>
+   </div>
+   <div class="plot" id="delta-plot">
+    <div class="chart-head"><h3 id="pair-title"></h3><span class="small" id="pair-unit"></span></div>
+    <div id="deltas" role="table" aria-labelledby="pair-title"></div>
+    <div class="takeaway" id="pair-summary" role="status"></div>
+    <p class="fine" id="pair-note"></p>
+   </div>
+   <div class="sectiontitle" id="budgets"><h3>Accuracy at matched training budgets</h3><span class="small">Top-1 · Three-seed means</span></div>
+   <div class="scroll" id="cold-table" tabindex="0" aria-label="Next-token accuracy by number of student training targets">
+    <table><thead><tr><th>Fresh decoder</th><th>500,480</th><th>1,000,960</th><th>2,501,120</th></tr></thead><tbody id="cold-scores"></tbody></table>
+   </div>
+   <p class="fine">All methods used rank-8 LoRA. At 1,000,960 targets, learning the projection added 0.14 percentage points over freezing it. The fixed projection did not run at the final budget. H-KL reached evaluation for seeds 101 and 211 only. Select H-KL above to inspect them individually.</p>
+   <details id="diagnostics"><summary>What changed with the released losses?</summary>
+    <p>These one-seed checks examine implementation choices. They use our data, decoder and optimizer. Ordinal ULD pairs positions by index, which can give the teacher more context.</p>
+    <div class="scroll" tabindex="0" aria-label="Single-seed checks at 500,480 student targets">
+     <table><thead><tr><th>Seed 101 · 500,480 targets</th><th>Top-1 ↑</th><th>Top-5 ↑</th><th>NLL ↓</th><th>Update time</th></tr></thead><tbody id="release-scores"></tbody></table>
+    </div>
+    <p class="fine">At this checkpoint the NeMo merge reached 8.243% versus 8.046% with our fixed-map product. Changing the ALM denominator reduced accuracy from 7.749% to 6.585%. Restoring every CE label in ordinal ULD raised it from 7.584% to 7.717%. <a class="textlink" href="https://github.com/ravisankarg/CausalBridge/blob/main/docs/RECHECK.md#observed-implementation-checks">Read the checks ↗</a></p>
+   </details>
+  </div>
+  <div class="note"><b>What the language split tells us</b><p>At 2,501,120 targets, learned P-KL improved top-1 accuracy over CE in English, Spanish and Korean for all three seeds. Tamil, Kannada and Telugu declined in all three. Vocabulary coverage, segmentation and teacher accuracy are hypotheses to test. These development scores do not establish a cause.</p></div>
+ </section>
+ <section class="tint" id="warm"><div class="wrap section">
+  <div class="part">02 &nbsp;/&nbsp; On-policy distillation &nbsp;·&nbsp; 19 Dec 2026</div>
+  <h2>SimCT and SimpleOPD finished nearly level</h2>
+  <p class="lede">SimCT gained <strong>0.0011 percentage points</strong> over SimpleOPD at <strong>63% more update time</strong> in the on-policy stage. On the same 60,960 positions, SimCT made three fewer correct predictions on seed 101, tied on seed 211 and made five more on seed 307.</p>
+  <div class="scroll" id="warm-table" tabindex="0" aria-label="Three-seed averages for the matched warm starts and distillation branches" hidden>
+   <table><thead><tr><th>Stage or branch</th><th>Top-1 ↑</th><th>Top-5 ↑</th><th>NLL ↓</th><th>Stage time</th></tr></thead><tbody id="warm-scores"></tbody></table>
+  </div>
+  <p class="fine table-hint">Scroll the table sideways to compare all metrics.</p>
+  <div class="twocol">
+   <div><h3>How we matched the starting point</h3><p>For each seed, we took the CE checkpoint at 2,501,120 targets and fine-tuned it on Gemma responses to 640 prompts across ten languages. Both methods then started from that same supervised checkpoint (SFT) and trained on their own sampled text for 20 updates each.</p></div>
+   <div><h3>What changed after fine-tuning</h3><p>Both methods slightly reduced negative log likelihood (NLL) and slightly lowered top-1 accuracy versus SFT. Times cover each stage separately. Generating the shared responses took another 161–273 seconds per seed. The on-policy stages averaged 275 seconds for SimpleOPD and 448 seconds for SimCT.</p></div>
+  </div>
+  <a class="textlink" href="#results" id="compare-warm">Explore SimCT by language ↑</a>
+ </div></section>
+ <section class="wrap section" id="baselines">
+  <div class="part">03 &nbsp;/&nbsp; Earlier development results &nbsp;·&nbsp; 17 Dec 2026</div>
+  <div class="sectiontitle"><h2>CE, ALM and ULD</h2><a class="textlink" href="./results.json" download="causalbridge-dev.json">Download JSON ↓</a></div>
+  <p class="lede">In the earlier ALM and ULD comparison, <strong>CE led in all ten languages</strong> on average across three seeds at 2,501,120 targets with rank-8 LoRA. CE reached 13.17% top-1 accuracy, common-prefix ULD 12.53% and ALM 11.71%. Each evaluation covers 60,960 next-token predictions from 480 development passages.</p>
   <div id="message" role="status">Loading checkpoint scores…</div>
   <noscript>Enable JavaScript for the interactive tables or download the aggregate data.</noscript>
   <div id="board" hidden>
@@ -97,7 +147,7 @@
   </div>
  </section>
  <section class="tint" id="approach"><div class="wrap section">
-  <div class="part">02 &nbsp;/&nbsp; Study design</div>
+  <div class="part">04 &nbsp;/&nbsp; Study design</div>
   <h2>What does the teacher add?</h2>
   <div class="twocol"><div><p class="lede">The memory savings come from reusing one word table. Distillation has to earn its place by improving the new decoder over ordinary next-token training.</p>
     <p>MiniLM’s 250,002 × 384 word table is read-only. The decoder learns its own low-rank update and uses that same update for its input embeddings and output logits. Retrieval uses the original table throughout.</p>
@@ -107,18 +157,23 @@
   </div>
  </div></section>
  <section class="wrap section" id="methods">
-  <div class="part">03 &nbsp;/&nbsp; Methods</div>
-  <h2>Three ways to train the decoder</h2>
+  <div class="part">05 &nbsp;/&nbsp; Methods</div>
+  <h2>How the student learns</h2>
   <article><h3><i class="ce"></i>Cross-entropy</h3><div><p>The student learns to predict the observed next token. This control uses the same fresh blocks and data order as the distilled students. Comparing against it isolates the value of teacher supervision.</p><a href="https://github.com/ravisankarg/CausalBridge/blob/main/bridge/engine.py">Training code ↗</a></div></article>
+  <article><h3><i class="x-token"></i>X-Token</h3><div><p>After aligning spans with identical decoded histories, P-KL projects the student’s probabilities into Gemma’s vocabulary. We compared a learned map with a fixed one. H-KL compares mapped tokens directly and ranks the remaining probabilities. The student also learns from CE and uses its own output head at inference.</p><a href="https://arxiv.org/abs/2605.21699">Paper ↗</a> <a href="https://github.com/ravisankarg/CausalBridge/blob/main/faithful/xtoken.py">Loss code ↗</a></div></article>
+  <article><h3><i class="simct"></i>SimCT &amp; SimpleOPD</h3><div><p>Both methods compare the student and teacher on text the student generates. SimpleOPD compares shared tokens. SimCT adds text spans that take several tokens and filters prefixes with low teacher support. Both optimize reverse KL without CE during this stage.</p><p>Our experiment uses short multilingual continuations. The audit explains where our interpretation of the papers differs from the authors’ implementations and benchmarks.</p><a href="https://arxiv.org/abs/2605.07711">Paper ↗</a> <a href="https://github.com/ravisankarg/CausalBridge/blob/main/faithful/simct.py">Scoring code ↗</a> <a href="https://github.com/ravisankarg/CausalBridge/blob/main/docs/RECHECK.md">Audit ↗</a></div></article>
   <article><h3><i class="alm"></i>ALM</h3><div><p>Approximate Likelihood Matching compares the probabilities the two models assign to the same span of text. A single token for one model may take several tokens for the other. GradMag balances this signal with cross-entropy.</p><a href="https://papers.neurips.cc/paper_files/paper/2025/hash/720f9f5dc751eb56952ae4fee2398f73-Abstract-Conference.html">NeurIPS 2025 paper ↗</a> <a href="https://github.com/ravisankarg/CausalBridge/blob/main/bridge/objectives.py">Loss code ↗</a></div></article>
   <article><h3><i class="uld_prefix"></i>ULD</h3><div><p>Universal Logit Distillation sorts each next-token distribution and compares probabilities at each rank. The published objective pairs token positions by index. In our audit Gemma had read farther at 19,857 of 59,996 development positions.</p><p>We show the original ordinal comparison as a diagnostic. Our common-prefix adaptation aligns identical decoded text and retains every student CE label. The two versions differ in both alignment and label coverage.</p><a href="https://arxiv.org/abs/2402.12030">TMLR 2025 paper ↗</a> <a href="https://github.com/ravisankarg/CausalBridge/blob/main/ranked/loss.py">Loss code ↗</a></div></article>
-  <details><summary>Evaluation protocol</summary><p>Every student receives the same language-balanced excerpts from a curated multilingual corpus. Development uses 127 predictions per passage after excluding the first target. Top-1 and top-5 measure next-token accuracy. NLL is mean negative log likelihood in nats. BPB divides the full loss including the first token by UTF-8 bytes and converts it to bits.</p><p>Update time includes data reads and teacher computation, excluding setup, checkpoints and evaluation. Equal token counts can take different amounts of time. The dedicated test outcomes remain sealed.</p><a class="textlink" href="https://github.com/ravisankarg/CausalBridge/blob/main/docs/EXPERIMENTS.md">Protocol and audit ↗</a></details>
+  <details><summary>Evaluation protocol</summary><p>The fresh decoders receive the same language-balanced excerpts. Warm continuations use later training documents. Every evaluation uses 480 development passages across ten languages. Development uses 127 predictions per passage after excluding the first target. Top-1 and top-5 measure next-token accuracy. NLL is mean negative log likelihood in nats. BPB divides the full loss including the first token by UTF-8 bytes and converts it to bits.</p><p>Update time includes data reads and teacher computation, excluding setup, checkpoints and evaluation. Equal token counts can take different amounts of time. The dedicated test outcomes remain sealed. These measurements cover next-token prediction. Generation quality remains untested.</p><a class="textlink" href="https://github.com/ravisankarg/CausalBridge/blob/main/docs/EXPERIMENTS.md">Protocol and audit ↗</a></details>
  </section>
  <section class="dark" id="code"><div class="wrap section">
-  <div class="part">04 &nbsp;/&nbsp; Reproduction</div>
+  <div class="part">06 &nbsp;/&nbsp; Reproduction</div>
   <h2>Inspect the experiments</h2>
   <p class="lede">The repository includes the training loops, loss functions, evaluation code and aggregate scores. Exact training requires the pinned models, the original local corpus and a compatible NVIDIA GPU.</p>
   <div class="codeboxes">
+    <a href="https://github.com/ravisankarg/CausalBridge/blob/main/docs/RECHECK.md">19 December findings <span>↗</span></a>
+    <a href="https://github.com/ravisankarg/CausalBridge/tree/main/faithful">X-Token &amp; SimCT scripts <span>↗</span></a>
+    <a href="https://github.com/ravisankarg/CausalBridge/blob/main/reports/recheck.py">Score export <span>↗</span></a>
     <a href="https://github.com/ravisankarg/CausalBridge/blob/main/docs/EXPERIMENTS.md">Run instructions <span>↗</span></a>
     <a href="https://github.com/ravisankarg/CausalBridge/blob/main/docs/DATA.md">Data and weights <span>↗</span></a>
     <a href="https://github.com/ravisankarg/CausalBridge/tree/main/bridge">CE &amp; ALM scripts <span>↗</span></a>

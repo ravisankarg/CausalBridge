@@ -1,6 +1,6 @@
 # Development experiments on the shared word table
 
-[Interactive scores](https://ravisankarg.github.io/CausalBridge/#results) · [Aggregate JSON](results.json) · [Charter](../CHARTER.md) · [Input versions](DATA.md) · [Alignment audit](BASELINES.md)
+[Interactive scores](https://ravisankarg.github.io/CausalBridge/#baselines) · [Aggregate JSON](results.json) · [Charter](../CHARTER.md) · [Input versions](DATA.md) · [Alignment audit](BASELINES.md)
 
 ## Question and controls
 
